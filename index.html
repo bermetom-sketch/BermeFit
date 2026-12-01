@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BermeFit — Recomposición Corporal, Gimnasio y Dispositivos</title>
+  <meta name="description" content="BermeFit: tu webapp personal de fuerza, recomposición corporal (perder grasa manteniendo músculo) y conexión con Xiaomi Scale 2 y Galaxy Watch Ultra." />
+  <meta name="theme-color" content="#0f7a55" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#hoy" class="brand" id="brand-home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11" />
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">BermeFit</span>
+          <span class="brand-sub">Fuerza y Recomposición</span>
+        </span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Navegación principal">
+        <button class="nav-btn active" data-view="hoy" id="nav-hoy">Hoy</button>
+        <button class="nav-btn" data-view="rutina" id="nav-rutina">Rutina</button>
+        <button class="nav-btn" data-view="progreso" id="nav-progreso">Progreso</button>
+        <button class="nav-btn" data-view="nutricion" id="nav-nutricion">Nutrición</button>
+        <button class="nav-btn" data-view="dispositivos" id="nav-dispositivos">Dispositivos</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="live-hr-pill" class="live-hr-badge hidden tabular" aria-live="polite">
+          ♥ <span id="live-hr-bpm">--</span> bpm · <span id="live-hr-zone">Z2</span>
+        </span>
+        <button class="icon-btn" id="theme-toggle" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+          <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- VISTA 1: HOY -->
+    <section id="view-hoy" class="view active" aria-labelledby="hoy-heading">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" id="hoy-heading">Tu plan de hoy</h1>
+          <p class="page-subtitle" id="hoy-subtitle">Fase de recomposición · Perder grasa protegiendo tu masa muscular (188 cm)</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="quick-go-scale">Pesar con Xiaomi Scale 2</button>
+          <button class="btn btn-primary btn-sm" id="quick-start-workout">Empezar rutina de hoy</button>
+        </div>
+      </div>
+
+      <div class="grid-4" id="hoy-kpis">
+        <article class="kpi-card">
+          <div class="kpi-label">Peso actual</div>
+          <div class="kpi-value tabular" id="kpi-weight">135.0 kg</div>
+          <div class="kpi-meta" id="kpi-weight-meta">IMC 38.2 · Ritmo ideal -0.5 kg/sem</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">Masa muscular</div>
+          <div class="kpi-value tabular" id="kpi-muscle">82.8 kg</div>
+          <div class="kpi-meta" id="kpi-muscle-meta">Grasa est. 35.0% · Proteger en déficit</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">Proteína hoy</div>
+          <div class="kpi-value tabular" id="kpi-protein">0 / 189 g</div>
+          <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" id="kpi-protein-bar" style="width:0%"></div></div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">Pasos (Galaxy Watch)</div>
+          <div class="kpi-value tabular" id="kpi-steps">—</div>
+          <div class="kpi-meta" id="kpi-steps-meta">Meta diaria: 8.500 pasos · Zona 2</div>
+        </article>
+      </div>
+
+      <div class="grid-2-asym section-gap">
+        <article class="card workout-hero">
+          <div>
+            <div class="card-header">
+              <div>
+                <span class="tag tag-accent" id="today-workout-badge">Siguiente sesión</span>
+                <h2 class="card-title" id="today-workout-title" style="margin-top:8px;">Torso A — Empuje y Tirón Base</h2>
+                <p class="card-desc" id="today-workout-focus">Pecho, Espalda, Hombros y Tríceps · ~55 min</p>
+              </div>
+              <button class="btn btn-primary" id="hero-start-btn">Abrir sesión</button>
+            </div>
+            <ul class="exercise-preview-list" id="today-exercise-preview"></ul>
+          </div>
+          <p class="exercise-cue" id="today-cardio-note" style="margin-bottom:0;"></p>
+        </article>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Hábitos clave de hoy</h2>
+                <p class="card-desc">Los 5 pilares que marcan la recomposición real</p>
+              </div>
+              <span class="tag tabular" id="habits-score">0/5</span>
+            </div>
+            <div class="habit-list" id="daily-habits-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Suma rápida de proteína</h2>
+                <p class="card-desc">Sin complicarte: registra tus tomas principales</p>
+              </div>
+              <button class="btn btn-subtle btn-sm" id="btn-reset-protein">Reiniciar</button>
+            </div>
+            <div class="preset-wrap" id="hoy-protein-presets"></div>
+          </article>
+        </div>
+      </div>
+
+      <article class="card section-gap">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="coaching-tip-title">Guía práctica BermeFit</h2>
+            <p class="card-desc" id="coaching-tip-body"></p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="next-tip-btn">Otro consejo</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- VISTA 2: RUTINA EN VIVO -->
+    <section id="view-rutina" class="view" aria-labelledby="rutina-heading">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title" id="rutina-heading">Rutina de gimnasio</h2>
+          <p class="page-subtitle" id="split-subtitle">Frecuencia 2 · Sobrecarga progresiva y selección respetuosa con rodillas y zona lumbar</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label for="split-select" style="font-size:0.82rem;font-weight:600;color:var(--text-muted);">Programa:</label>
+          <select id="split-select" class="select" style="width:auto;min-width:220px;"></select>
+        </div>
+      </div>
+
+      <div class="day-tabs" id="day-tabs" role="tablist" aria-label="Días de entrenamiento"></div>
+
+      <div class="session-sticky">
+        <div class="session-metrics">
+          <div>
+            <span class="session-stat-label">Series</span>
+            <span class="session-stat-val tabular" id="session-sets-done">0 / 0</span>
+          </div>
+          <div>
+            <span class="session-stat-label">Volumen</span>
+            <span class="session-stat-val tabular" id="session-volume">0 kg</span>
+          </div>
+          <div>
+            <span class="session-stat-label">Duración</span>
+            <span class="session-stat-val tabular" id="session-elapsed">00:00</span>
+          </div>
+        </div>
+
+        <div class="rest-timer-box">
+          <span style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Descanso</span>
+          <span class="rest-time tabular" id="rest-display">01:30</span>
+          <button class="btn btn-subtle btn-sm" id="rest-toggle-btn">Iniciar</button>
+          <button class="btn btn-subtle btn-sm" id="rest-plus-btn">+15s</button>
+          <button class="btn btn-subtle btn-sm" id="rest-reset-btn">Reset</button>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" id="finish-workout-btn">Guardar sesión</button>
+        </div>
+      </div>
+
+      <div class="exercise-list" id="workout-exercises"></div>
+
+      <article class="card section-gap">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Añadir ejercicio extra a esta sesión</h3>
+            <p class="card-desc">Personaliza cualquier día con máquinas o accesorios de tu gimnasio</p>
+          </div>
+        </div>
+        <form id="add-exercise-form" class="form-grid">
+          <div class="field">
+            <label for="new-ex-name">Nombre del ejercicio</label>
+            <input id="new-ex-name" class="input" type="text" placeholder="Ej. Aperturas en polea" required />
+          </div>
+          <div class="field">
+            <label for="new-ex-muscle">Grupo muscular</label>
+            <input id="new-ex-muscle" class="input" type="text" placeholder="Ej. Pecho" value="Accesorio" />
+          </div>
+          <div class="field">
+            <label for="new-ex-sets">Series</label>
+            <input id="new-ex-sets" class="input" type="number" min="1" max="8" value="3" />
+          </div>
+          <div class="field">
+            <label for="new-ex-reps">Rango reps</label>
+            <input id="new-ex-reps" class="input" type="text" value="10–12" />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="submit" class="btn btn-secondary">Añadir a la rutina</button>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- VISTA 3: PROGRESO Y RECOMPOSICIÓN -->
+    <section id="view-progreso" class="view" aria-labelledby="progreso-heading">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title" id="progreso-heading">Progreso y recomposición</h2>
+          <p class="page-subtitle">El éxito real: el peso y la grasa bajan mientras tu masa muscular y tu fuerza se mantienen o suben</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="load-demo-progress-btn">Cargar datos de muestra (3 semanas)</button>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Evolución Peso vs. Masa Muscular</h3>
+              <p class="card-desc">Datos de Xiaomi Scale 2, Galaxy Watch Ultra o registro manual</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="recomp-chart" data-height="240" aria-label="Gráfica de peso y masa muscular"></canvas>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Actividad diaria (Pasos)</h3>
+              <p class="card-desc">Importados desde Samsung Health / Galaxy Watch Ultra</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="activity-chart" data-height="240" aria-label="Gráfica de pasos diarios"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <article class="card section-gap">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Registrar pesaje / medidas corporales</h3>
+            <p class="card-desc">Pésate en ayunas 2–3 veces por semana y mide cintura cada 15 días</p>
+          </div>
+        </div>
+        <form id="manual-measurement-form" class="form-grid">
+          <div class="field">
+            <label for="m-date">Fecha</label>
+            <input id="m-date" class="input" type="date" required />
+          </div>
+          <div class="field">
+            <label for="m-weight">Peso (kg)</label>
+            <input id="m-weight" class="input tabular" type="number" step="0.1" min="40" max="250" placeholder="134.5" required />
+          </div>
+          <div class="field">
+            <label for="m-fat">% Grasa corporal</label>
+            <input id="m-fat" class="input tabular" type="number" step="0.1" min="5" max="70" placeholder="34.8" />
+          </div>
+          <div class="field">
+            <label for="m-muscle">Masa muscular (kg)</label>
+            <input id="m-muscle" class="input tabular" type="number" step="0.1" min="20" max="120" placeholder="83.0" />
+          </div>
+          <div class="field">
+            <label for="m-waist">Cintura (cm)</label>
+            <input id="m-waist" class="input tabular" type="number" step="0.5" min="50" max="200" placeholder="121.0" />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Guardar pesaje</button>
+          </div>
+        </form>
+      </article>
+
+      <div class="grid-2 section-gap">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Historial de sesiones de gimnasio</h3>
+              <p class="card-desc">Volumen movido y mejores marcas estimadas (1RM)</p>
+            </div>
+          </div>
+          <div class="history-list" id="workout-history-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Historial de pesajes y reloj</h3>
+              <p class="card-desc">Últimas mediciones corporales guardadas</p>
+            </div>
+          </div>
+          <div class="history-list" id="measurement-history-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VISTA 4: NUTRICIÓN Y ZONAS FC -->
+    <section id="view-nutricion" class="view" aria-labelledby="nutricion-heading">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title" id="nutricion-heading">Nutrición y Zonas de Cardio</h2>
+          <p class="page-subtitle">Cálculo ajustado a tu masa magra (188 cm / 135 kg) para perder grasa sin sacrificar músculo</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Perfil y parámetros de recomposición</h3>
+              <p class="card-desc">Ajusta tu edad, % grasa de la báscula y ritmo de déficit</p>
+            </div>
+          </div>
+          <form id="profile-form" class="form-grid">
+            <div class="field">
+              <label for="p-age">Edad (años)</label>
+              <input id="p-age" class="input tabular" type="number" min="16" max="85" />
+            </div>
+            <div class="field">
+              <label for="p-sex">Sexo biológico</label>
+              <select id="p-sex" class="select">
+                <option value="male">Hombre</option>
+                <option value="female">Mujer</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-height">Altura (cm)</label>
+              <input id="p-height" class="input tabular" type="number" min="130" max="230" />
+            </div>
+            <div class="field">
+              <label for="p-fat">% Grasa estimado/BIA</label>
+              <input id="p-fat" class="input tabular" type="number" step="0.5" min="8" max="60" />
+            </div>
+            <div class="field">
+              <label for="p-activity">Actividad semanal</label>
+              <select id="p-activity" class="select">
+                <option value="1.35">3 días gym + pasos moderados</option>
+                <option value="1.45">4 días gym + 8.500 pasos/día</option>
+                <option value="1.55">4–5 días gym + >10.000 pasos/día</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-deficit">Déficit diario</label>
+              <select id="p-deficit" class="select">
+                <option value="350">Suave (-350 kcal · max. músculo)</option>
+                <option value="550">Óptimo recomp. (-550 kcal)</option>
+                <option value="700">Más rápido (-700 kcal)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-rhr">FC en reposo (Galaxy Watch)</label>
+              <input id="p-rhr" class="input tabular" type="number" min="38" max="110" />
+            </div>
+            <div class="field">
+              <label for="p-steps-goal">Meta de pasos diarios</label>
+              <input id="p-steps-goal" class="input tabular" type="number" step="500" min="3000" max="20000" />
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Tu objetivo diario recomendado</h3>
+              <p class="card-desc" id="recomp-summary-note">Basado en masa magra estimada</p>
+            </div>
+            <span class="tag tag-accent tabular" id="recomp-pace-tag">-0.5 kg/sem</span>
+          </div>
+
+          <div class="kpi-value tabular" id="nutri-target-kcal">2.650 kcal / día</div>
+          <div class="kpi-meta tabular" id="nutri-bmr-tdee">TMB: 2.310 kcal · Mantenimiento (TDEE): 3.200 kcal</div>
+
+          <div class="macro-grid">
+            <div class="macro-box">
+              <span class="kpi-label">Proteína</span>
+              <strong class="tabular" id="macro-protein">189 g</strong>
+              <span class="kpi-meta">~2.15 g/kg magro</span>
+            </div>
+            <div class="macro-box">
+              <span class="kpi-label">Carbohidratos</span>
+              <strong class="tabular" id="macro-carbs">295 g</strong>
+              <span class="kpi-meta">Energía pre/post gym</span>
+            </div>
+            <div class="macro-box">
+              <span class="kpi-label">Grasas</span>
+              <strong class="tabular" id="macro-fat">75 g</strong>
+              <span class="kpi-meta">Salud hormonal</span>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:0.85rem;font-weight:600;">Hidratación hoy</span>
+              <span class="tabular" style="font-size:0.85rem;font-weight:600;" id="water-readout">0.0 / 3.5 L</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="water-bar" style="width:0%"></div></div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <button class="btn btn-subtle btn-sm" data-add-water="0.25">+250 ml</button>
+              <button class="btn btn-subtle btn-sm" data-add-water="0.5">+500 ml</button>
+              <button class="btn btn-subtle btn-sm" id="reset-water-btn">Reiniciar agua</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card section-gap">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Zonas de Frecuencia Cardíaca para tu Galaxy Watch Ultra</h3>
+            <p class="card-desc">Calculadas con fórmula de Karvonen usando tu edad y FC en reposo. Usa Zona 2 en cardio de bajo impacto.</p>
+          </div>
+          <span class="tag tag-info tabular" id="max-hr-tag">FC Máx est.: 184 bpm</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="zone-table">
+            <thead>
+              <tr>
+                <th>Zona</th>
+                <th>Nombre</th>
+                <th>Intensidad</th>
+                <th>Rango BPM</th>
+                <th>Uso recomendado en BermeFit</th>
+              </tr>
+            </thead>
+            <tbody id="hr-zones-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- VISTA 5: DISPOSITIVOS (XIAOMI SCALE 2 + GALAXY WATCH ULTRA) -->
+    <section id="view-dispositivos" class="view" aria-labelledby="dispositivos-heading">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title" id="dispositivos-heading">Conexión con Báscula y Reloj</h2>
+          <p class="page-subtitle">Integración real Web Bluetooth + importadores de Samsung Health y Zepp Life</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="export-json-btn">Exportar respaldo JSON</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            Importar JSON
+            <input type="file" id="import-json-input" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- XIAOMI SCALE 2 -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="tag tag-accent">Web Bluetooth BLE directo</span>
+              <h3 class="card-title" style="margin-top:8px;">Xiaomi Mi Body Composition Scale 2</h3>
+              <p class="card-desc">Soporta servicio 0x181B (peso + impedancia BIA 50 kHz) y 0x181D (solo peso)</p>
+            </div>
+          </div>
+
+          <div class="status-line" id="scale-status">
+            Listo. En Chrome/Edge (Android o PC sobre HTTPS/localhost), pulsa conectar y súbete descalzo a la báscula.
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-primary" id="btn-scale-gatt">Conectar por Bluetooth (GATT)</button>
+            <button class="btn btn-secondary" id="btn-scale-scan">Escaneo pasivo BLE</button>
+            <button class="btn btn-subtle" id="btn-scale-sim">Simular pesaje (Demo)</button>
+          </div>
+
+          <div id="scale-live-result" style="display:none;margin-top:14px;padding:14px;border-radius:10px;background:var(--accent-soft);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-family:var(--font-display);font-size:1.35rem;" class="tabular" id="scale-res-weight">-- kg</strong>
+                <div style="font-size:0.82rem;color:var(--text-muted);" id="scale-res-details">--</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-save-scale-reading">Guardar en Progreso</button>
+            </div>
+            <div style="margin-top:8px;font-family:monospace;font-size:0.75rem;color:var(--text-muted);" id="scale-res-hex"></div>
+          </div>
+
+          <div class="dropzone" id="scale-csv-drop" style="margin-top:14px;">
+            <strong>Importar CSV de Zepp Life / Mi Fitness / openScale</strong>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">Arrastra aquí tu archivo .csv o haz clic para seleccionarlo</div>
+            <input type="file" id="scale-csv-input" accept=".csv,.txt" hidden />
+          </div>
+
+          <details class="guide-accordion">
+            <summary>Requisitos técnicos de Xiaomi Scale 2 en el navegador</summary>
+            <ol>
+              <li>Usa <strong>Chrome, Edge o Brave</strong> en Android, Windows, macOS o Linux abriendo BermeFit bajo <strong>HTTPS</strong> (por ejemplo en GitHub Pages o Netlify) o <code>localhost</code>.</li>
+              <li>Asegúrate de que Zepp Life no mantenga la báscula ocupada en segundo plano durante la conexión.</li>
+              <li>Algunos firmwares XMTZC05HM (<code>MIBFS</code>) emiten por anuncio BLE pasivo sin emparejamiento: en Chrome Android/PC activa <code>chrome://flags/#enable-experimental-web-platform-features</code> para habilitar el botón <em>Escaneo pasivo BLE</em>.</li>
+            </ol>
+          </details>
+        </article>
+
+        <!-- SAMSUNG GALAXY WATCH ULTRA -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <span class="tag tag-info">Samsung Health CSV + BLE Pulso</span>
+              <h3 class="card-title" style="margin-top:8px;">Samsung Galaxy Watch Ultra</h3>
+              <p class="card-desc">Importa pasos, entrenamientos y composición corporal de Samsung Health + pulso BLE en vivo</p>
+            </div>
+          </div>
+
+          <div class="status-line" id="watch-status">
+            Samsung Health no expone una API web directa (sus datos viven en Android / Health Connect). Importa tus CSV oficiales en segundos o conecta pulso BLE en vivo.
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            <button class="btn btn-primary" id="btn-hr-connect">Conectar pulso en vivo (BLE 0x180D)</button>
+            <button class="btn btn-subtle" id="btn-load-watch-demo">Probar con muestra Samsung Health</button>
+          </div>
+
+          <div class="dropzone" id="samsung-csv-drop">
+            <strong>Importar CSV de Samsung Health / Health Connect</strong>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">
+              Soporta <code>pedometer_day_summary</code>, <code>exercise</code>, <code>weight</code> y <code>body_composition</code> (puedes seleccionar varios a la vez)
+            </div>
+            <input type="file" id="samsung-csv-input" accept=".csv,.txt" multiple hidden />
+          </div>
+
+          <details class="guide-accordion">
+            <summary>Cómo exportar tus datos desde Samsung Health (1 minuto)</summary>
+            <ol>
+              <li>En tu móvil Android abre <strong>Samsung Health → Menú (⋮) → Ajustes → Descargar datos personales</strong>.</li>
+              <li>Espera unos segundos y abre la carpeta <code>Mis archivos → Descargas → Samsung Health</code>.</li>
+              <li>Selecciona los archivos CSV (por ejemplo <code>com.samsung.shealth.tracker.pedometer_day_summary.*.csv</code>, <code>exercise</code> o <code>body_composition</code>) y cárgalos arriba.</li>
+              <li><strong>Opcional para pulso en tiempo real en el gym:</strong> instala una app Wear OS emisora BLE Heart Rate (p. ej. <em>Heart for Bluetooth</em>) en tu Galaxy Watch Ultra y pulsa <em>Conectar pulso en vivo</em>.</li>
+            </ol>
+          </details>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navegación móvil inferior -->
+  <nav class="nav-mobile" aria-label="Navegación móvil">
+    <button class="nav-mobile-btn active" data-view="hoy">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      Hoy
+    </button>
+    <button class="nav-mobile-btn" data-view="rutina">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
+      Rutina
+    </button>
+    <button class="nav-mobile-btn" data-view="progreso">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+      Progreso
+    </button>
+    <button class="nav-mobile-btn" data-view="nutricion">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/></svg>
+      Nutrición
+    </button>
+    <button class="nav-mobile-btn" data-view="dispositivos">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+      Equipos
+    </button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
