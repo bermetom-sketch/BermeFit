@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bermefit-v5';
+const CACHE_NAME = 'bermefit-v6';
 const ASSETS = [
   './',
   './index.html',

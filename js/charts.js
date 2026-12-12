@@ -40,7 +40,7 @@ export function renderRecompChart(canvas, measurements) {
   const sorted = [...(measurements || [])]
     .filter((m) => m.weightKg > 0)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-14);
+    .slice(-60);
 
   if (sorted.length === 0) {
     ctx.fillStyle = colors.muted;
@@ -90,13 +90,15 @@ export function renderRecompChart(canvas, measurements) {
     }
   }
 
-  // Etiquetas eje X
+  // Etiquetas eje X (YY-MM si hay varios años, MM-DD en el mismo año)
   ctx.fillStyle = colors.muted;
   ctx.textAlign = 'center';
+  const multiYear = sorted.length > 1 && sorted[0].date.slice(0, 4) !== sorted[sorted.length - 1].date.slice(0, 4);
   const step = Math.max(1, Math.ceil(sorted.length / 6));
+  const dotRadius = sorted.length > 24 ? 2.6 : 4;
   sorted.forEach((d, i) => {
     if (i % step === 0 || i === sorted.length - 1) {
-      const label = d.date.slice(5); // MM-DD
+      const label = multiYear ? d.date.slice(2, 7) : d.date.slice(5);
       ctx.fillText(label, xAt(i), height - 10);
     }
   });
@@ -116,9 +118,9 @@ export function renderRecompChart(canvas, measurements) {
   sorted.forEach((d, i) => {
     ctx.fillStyle = colors.surface;
     ctx.strokeStyle = colors.secondary;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(xAt(i), yWeight(d.weightKg), 4, 0, Math.PI * 2);
+    ctx.arc(xAt(i), yWeight(d.weightKg), dotRadius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   });
@@ -146,9 +148,9 @@ export function renderRecompChart(canvas, measurements) {
       if (!d.muscleMassKg) return;
       ctx.fillStyle = colors.surface;
       ctx.strokeStyle = colors.primary;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(xAt(i), yMuscle(d.muscleMassKg), 4, 0, Math.PI * 2);
+      ctx.arc(xAt(i), yMuscle(d.muscleMassKg), dotRadius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     });

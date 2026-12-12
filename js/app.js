@@ -390,10 +390,11 @@ function renderHoy() {
 
   // KPIs
   document.getElementById('kpi-weight').textContent = `${metrics.weight.toFixed(1)} kg`;
-  const firstM = [...state.measurements].sort((a, b) => a.date.localeCompare(b.date))[0];
-  const diff = firstM ? Number((metrics.weight - firstM.weightKg).toFixed(2)) : 0;
+  const sortedDesc = [...state.measurements].sort((a, b) => b.date.localeCompare(a.date));
+  const prevM = sortedDesc[1] || sortedDesc[0];
+  const diff = prevM && prevM !== sortedDesc[0] ? Number((metrics.weight - prevM.weightKg).toFixed(2)) : 0;
   document.getElementById('kpi-weight-meta').textContent = diff < 0
-    ? `${diff.toFixed(2)} kg desde ${firstM.date} · IMC ${metrics.bmi}`
+    ? `${diff.toFixed(2)} kg desde ${prevM.date} · IMC ${metrics.bmi}`
     : `IMC ${metrics.bmi} · Meta suave -${metrics.weeklyLossKg} kg/sem`;
 
   document.getElementById('kpi-muscle').textContent = `${(latest?.muscleMassKg || 76.56).toFixed(2)} kg`;
@@ -732,13 +733,14 @@ function renderProgreso() {
     : `<div class="history-row"><span style="color:var(--text-muted);">Completa tu primera sesión en VivaGym para estrenar el historial y ganar XP.</span></div>`;
 
   const sortedM = [...state.measurements].sort((a, b) => b.date.localeCompare(a.date));
-  document.getElementById('measurement-history-list').innerHTML = sortedM.slice(0, 12).map((m) => `
+  document.getElementById('measurement-history-list').innerHTML = sortedM.slice(0, 60).map((m) => `
     <div class="history-row">
       <div>
         <strong class="tabular">${m.weightKg.toFixed(1)} kg</strong>
         <span style="color:var(--text-muted);font-size:0.8rem;">
           ${m.bodyFatPct ? ` · ${m.bodyFatPct}% grasa` : ''}
           ${m.muscleMassKg ? ` · ${m.muscleMassKg} kg músc.` : ''}
+          ${m.waterPct ? ` · ${m.waterPct}% agua` : ''}
           ${m.visceralFat ? ` · Visceral ${m.visceralFat}` : ''}
         </span>
         <div style="font-size:0.75rem;color:var(--text-muted);">${m.date} · ${m.source || 'Manual'}</div>

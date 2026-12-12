@@ -337,7 +337,7 @@ export function parseHealthCsvFile(fileName, text) {
     if (result.dailyActivity.length) summaryParts.push(`${result.dailyActivity.length} días de actividad`);
   }
 
-  // 2. Peso y Composición Corporal (Zepp Life, Samsung Health y pestaña Body Measurements de Health Data Export)
+  // 2. Peso y Composición Corporal (Zepp Life GDPR BODY_*.csv, Samsung Health y Body Measurements de Health Data Export)
   if (
     lowerName.includes('weight') ||
     lowerName.includes('body') ||
@@ -350,32 +350,48 @@ export function parseHealthCsvFile(fileName, text) {
   ) {
     if (result.type === 'unknown') result.type = 'measurements';
     const isSamsungFile = lowerName.includes('samsung') || metaLower.includes('samsung') || metaLower.includes('shealth');
+    const isZeppFile = !isSamsungFile && (
+      lowerName.includes('zepp') ||
+      lowerName.includes('body_') ||
+      hasCol('fatrate') ||
+      hasCol('bodywaterrate') ||
+      hasCol('visceralfat')
+    );
     const source = isSamsungFile || lowerName.includes('sheet')
       ? 'Galaxy Watch Ultra / Health Connect'
-      : 'Xiaomi Scale 2 (CSV)';
+      : (isZeppFile ? 'Zepp Life (Xiaomi Scale 2)' : 'Xiaomi Scale 2 (CSV)');
+
+    const byDate = new Map();
+    const scoreMeasurement = (m) =>
+      (m.bodyFatPct ? 2 : 0) +
+      (m.muscleMassKg ? 2 : 0) +
+      (m.waterPct ? 1 : 0) +
+      (m.boneMassKg ? 1 : 0) +
+      (m.visceralFat ? 1 : 0) +
+      (m.bmr ? 1 : 0);
 
     for (const row of rows) {
       const date = normalizeDate(
-        findValue(row, ['start_time', 'start_date_time', 'create_time', 'date', 'time', 'datetime', 'fecha']),
+        findValue(row, ['start_time', 'start_date_time', 'create_time', 'timestamp', 'date', 'time', 'datetime', 'fecha']),
         findValue(row, ['time_offset'])
       );
       const weightKg = parseLocaleNumber(findValue(row, ['weight', 'weight_kg', 'peso']));
       if (!date || !Number.isFinite(weightKg) || weightKg < 30 || weightKg > 300) continue;
 
-      const fatRaw = findValue(row, ['body_fat', 'body_fat_percentage', 'fat_rate', 'fat', 'grasa']);
-      const muscleRaw = findValue(row, ['skeletal_muscle_mass', 'muscle_mass', 'lean_body_mass', 'muscle', 'musculo', 'muscle_rate']);
-      const waterHit = findValueWithKey(row, ['water_rate', 'body_water_percentage', 'water_pct', 'total_body_water', 'body_water_mass', 'water', 'agua']);
-      const boneRaw = findValue(row, ['bone_mass', 'bone', 'hueso']);
-      const visceralRaw = findValue(row, ['visceral_fat', 'vfa_level', 'visceral']);
-      const bmrRaw = findValue(row, ['basal_metabolic_rate', 'bmr']);
+      const fatRaw = findValue(row, ['body_fat', 'body_fat_percentage', 'fat_rate', 'fatrate', 'fat', 'grasa']);
+      const muscleRaw = findValue(row, ['skeletal_muscle_mass', 'muscle_mass', 'lean_body_mass', 'musclerate', 'muscle_rate', 'muscle', 'musculo']);
+      const waterHit = findValueWithKey(row, ['water_rate', 'bodywaterrate', 'body_water_percentage', 'water_pct', 'total_body_water', 'body_water_mass', 'water', 'agua']);
+      const boneRaw = findValue(row, ['bone_mass', 'bonemass', 'bone', 'hueso']);
+      const visceralRaw = findValue(row, ['visceral_fat', 'visceralfat', 'vfa_level', 'visceral']);
+      const bmrRaw = findValue(row, ['basal_metabolic_rate', 'metabolism', 'bmr']);
 
       const fatNum = parseLocaleNumber(fatRaw);
       const bodyFatPct = Number.isFinite(fatNum) && fatNum > 0 ? Number(fatNum.toFixed(1)) : null;
 
       let muscleMassKg = parseLocaleNumber(muscleRaw);
       muscleMassKg = Number.isFinite(muscleMassKg) && muscleMassKg > 0 ? muscleMassKg : null;
-      if (muscleMassKg && lowerName.includes('rate') && muscleMassKg < 60) {
-        muscleMassKg = Number(((weightKg * muscleMassKg) / 100).toFixed(1));
+      if (muscleMassKg && !isZeppFile && lowerName.includes('rate') && muscleMassKg < 60) {
+        muscleMassKg = Number(((weightKg * muscleMassKg) / 100).toFixed(2));
       }
 
       const boneNum = parseLocaleNumber(boneRaw);
@@ -395,20 +411,27 @@ export function parseHealthCsvFile(fileName, text) {
       const visceralNum = parseLocaleNumber(visceralRaw);
       const bmrNum = parseLocaleNumber(bmrRaw);
 
-      result.measurements.push({
+      const entry = {
         id: `csv-${date}-${Math.round(weightKg * 10)}`,
         date,
         weightKg: Number(weightKg.toFixed(2)),
         bodyFatPct,
-        muscleMassKg: muscleMassKg ? Number(muscleMassKg.toFixed(1)) : null,
-        boneMassKg: Number.isFinite(boneNum) && boneNum > 0 ? Number(boneNum.toFixed(1)) : null,
+        muscleMassKg: muscleMassKg ? Number(muscleMassKg.toFixed(2)) : null,
+        boneMassKg: Number.isFinite(boneNum) && boneNum > 0 ? Number(boneNum.toFixed(2)) : null,
         waterPct: Number.isFinite(waterNum) && waterNum > 0 ? Number(waterNum.toFixed(1)) : null,
         visceralFat: Number.isFinite(visceralNum) && visceralNum > 0 ? Math.round(visceralNum) : null,
         bmr: Number.isFinite(bmrNum) && bmrNum > 500 ? Math.round(bmrNum) : null,
         impedance: null,
         source
-      });
+      };
+
+      const prev = byDate.get(date);
+      if (!prev || scoreMeasurement(entry) >= scoreMeasurement(prev)) {
+        byDate.set(date, entry);
+      }
     }
+
+    result.measurements = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
     if (result.measurements.length) summaryParts.push(`${result.measurements.length} pesajes`);
   }
 
