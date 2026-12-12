@@ -1,10 +1,12 @@
-const CACHE_NAME = 'bermefit-v1';
+const CACHE_NAME = 'bermefit-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './js/data.js',
+  './js/animations.js',
+  './js/gamification.js',
   './js/ble-devices.js',
   './js/importers.js',
   './js/charts.js',

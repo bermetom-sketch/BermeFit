@@ -1,519 +1,423 @@
-// BermeFit — Datos de rutinas, librería de ejercicios y cálculos científicos de recomposición
+// BermeFit 2.0 — Datos reales de Tomás Berná (Zepp Life), catálogo de máquinas Matrix
+// de VivaGym L'Eliana, Zona Verde funcional y rutina semanal de 3 días + Elíptica con Podcast
 
 export const DEFAULT_PROFILE = {
-  name: 'Atleta BermeFit',
+  name: 'Tomás Berná',
+  gymName: "VivaGym L'Eliana",
   sex: 'male',
-  age: 35,
+  age: 42,
   heightCm: 188,
-  startWeightKg: 135.0,
-  targetWeightKg: 105.0,
-  estimatedBodyFatPct: 35.0,
-  activityLevel: 1.45, // Entreno fuerza 4d + pasos moderados
-  deficitKcal: 550, // Déficit óptimo para recomposición sin perder músculo
-  dailyStepsGoal: 8500,
-  waterGoalLiters: 3.5,
-  restingHr: 64,
-  activeSplit: 'torso_pierna_4'
+  startWeightKg: 130.4,
+  targetWeightKg: 112.0,
+  estimatedBodyFatPct: 38.1,
+  muscleMassKg: 76.56,
+  boneMassKg: 4.12,
+  waterPct: 44.1,
+  proteinPct: 14.5,
+  visceralFat: 17,
+  bodyScore: 45,
+  bodyAge: 69,
+  activityLevel: 1.38, // 3 días gym (elíptica + fuerza) + vida diaria
+  deficitKcal: 450, // Déficit cómodo y sostenible para perder peso sin agobio
+  dailyStepsGoal: 7500,
+  waterGoalLiters: 3.2, // Prioridad: subir ese 44,1% de agua corporal
+  restingHr: 66,
+  weeklyGoalDays: 3,
+  preferStrengthFirst: true, // Sugerido: 22 min fuerza primero, luego 30 min elíptica con podcast de premio
+  activeSplit: 'vivagym_matrix_3'
 };
 
+/**
+ * Catálogo visual de máquinas Matrix de VivaGym L'Eliana y Zona Verde (suelo verde)
+ */
+export const MATRIX_GUIDE = [
+  {
+    id: 'leg_press',
+    matrixName: 'Leg Press',
+    spanishName: 'Prensa de piernas sentada',
+    zone: 'azul',
+    zoneLabel: 'Matrix · Placa Azul (Piernas)',
+    muscle: 'Cuádriceps y Glúteos',
+    functionalBenefit: 'Fuerza para levantarte, subir escaleras y proteger rodillas sin cargar la espalda.',
+    setupSteps: [
+      'Ajusta el asiento (palanca amarilla) para que las rodillas queden a unos 90° al empezar.',
+      'Apoya toda la espalda y coloca los pies al ancho de los hombros en el centro de la plataforma.',
+      'Empuja suave hasta casi estirar las piernas (sin bloquear rodillas del todo) y vuelve lento.'
+    ],
+    cue: 'No despegues el glúteo ni la zona lumbar del respaldo.',
+    animKey: 'leg_press',
+    youtubeQuery: 'Matrix Leg Press machine how to use'
+  },
+  {
+    id: 'seated_leg_curl',
+    matrixName: 'Seated Leg Curl',
+    spanishName: 'Curl femoral sentado (parte trasera del muslo)',
+    zone: 'azul',
+    zoneLabel: 'Matrix · Placa Azul (Piernas)',
+    muscle: 'Isquiotibiales',
+    functionalBenefit: 'Compensa los cuádriceps, da estabilidad a la rodilla y evita tirones al caminar o agacharte.',
+    setupSteps: [
+      'Alinea tu rodilla con el eje/punto amarillo de giro de la máquina.',
+      'Coloca el rodillo inferior justo detrás de los tobillos y baja el rodillo superior sobre los muslos.',
+      'Dobla las rodillas tirando de los talones hacia atrás y aguanta 1 segundo.'
+    ],
+    cue: 'Sube el rodillo despacio al volver, sin que golpeen las placas.',
+    animKey: 'seated_leg_curl',
+    youtubeQuery: 'Matrix Seated Leg Curl how to use'
+  },
+  {
+    id: 'leg_extension',
+    matrixName: 'Leg Extension',
+    spanishName: 'Extensión de cuádriceps',
+    zone: 'azul',
+    zoneLabel: 'Matrix · Placa Azul (Piernas)',
+    muscle: 'Cuádriceps',
+    functionalBenefit: 'Fortalece el músculo que sujeta la rótula y mejora la firmeza de las piernas.',
+    setupSteps: [
+      'Ajusta el respaldo para que la parte trasera de tu rodilla toque el borde del asiento.',
+      'Pon el rodillo justo encima del tobillo (no en la espinilla alta).',
+      'Extiende las piernas hacia arriba suavemente y baja controlado en 2–3 segundos.'
+    ],
+    cue: 'Usa un peso cómodo que no moleste en la rodilla; prioriza el control.',
+    animKey: 'leg_extension',
+    youtubeQuery: 'Matrix Leg Extension how to use'
+  },
+  {
+    id: 'hip_abduction',
+    matrixName: 'Hip Abduction',
+    spanishName: 'Abductores de cadera (abrir piernas)',
+    zone: 'azul',
+    zoneLabel: 'Matrix · Placa Azul (Piernas)',
+    muscle: 'Glúteo medio y cadera',
+    functionalBenefit: 'Estabiliza la pelvis al caminar, reduce sobrecargas lumbares y mejora el equilibrio.',
+    setupSteps: [
+      'Siéntate con las almohadillas tocando la cara externa de tus muslos/rodillas.',
+      'Coloca los pies en los apoyos y agarra las asas laterales.',
+      'Abre las piernas de forma fluida, pausa 1 segundo y cierra despacio.'
+    ],
+    cue: 'Mantén el torso quieto; el movimiento sale solo de la cadera.',
+    animKey: 'hip_abduction',
+    youtubeQuery: 'Matrix Hip Abduction machine how to use'
+  },
+  {
+    id: 'chest_press',
+    matrixName: 'Chest Press',
+    spanishName: 'Press de pecho sentado',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Torso)',
+    muscle: 'Pecho, Hombros y Tríceps',
+    functionalBenefit: 'Empuje frontal seguro y guiado; mucho más cómodo para los hombros que la barra libre.',
+    setupSteps: [
+      'Regula la altura del asiento para que las asas queden a la altura de la mitad del pecho (no en el cuello).',
+      'Si tiene pedal de ayuda abajo, písalo para acercar las asas al empezar y soltar al acabar.',
+      'Empuja hacia delante soltando el aire y vuelve controlando el peso.'
+    ],
+    cue: 'Hombros pegados al respaldo y abajo (lejos de las orejas).',
+    animKey: 'chest_press',
+    youtubeQuery: 'Matrix Chest Press machine how to use'
+  },
+  {
+    id: 'lat_pulldown',
+    matrixName: 'Lat Pulldown',
+    spanishName: 'Jalón al pecho (espalda alta)',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Torso)',
+    muscle: 'Dorsal ancho y Espalda alta',
+    functionalBenefit: '¡Clave que aún no hacías! Abre la postura, descomprime el cuello y fortalece toda la espalda.',
+    setupSteps: [
+      'Ajusta el rodillo de muslos para quedar sujeto al asiento sin levantarte.',
+      'Agarra la barra o manerales un poco más ancho que tus hombros.',
+      'Tira hacia el pecho llevando los codos hacia abajo y atrás (nunca detrás de la nuca).'
+    ],
+    cue: 'Saca pecho suavemente al bajar; imagina que guardas los codos en los bolsillos.',
+    animKey: 'lat_pulldown',
+    youtubeQuery: 'Matrix Lat Pulldown machine how to use'
+  },
+  {
+    id: 'seated_row',
+    matrixName: 'Seated Row',
+    spanishName: 'Remo sentado con pecho apoyado',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Torso)',
+    muscle: 'Espalda media y Postura',
+    functionalBenefit: 'La máquina reina contra el dolor de espalda y la postura encorvada de oficina o coche.',
+    setupSteps: [
+      'Ajusta la almohadilla delantera para apoyar el pecho cómodamente y llegar a las asas.',
+      'Agarra las asas neutras (palmas enfrentadas) con los brazos estirados.',
+      'Tira hacia atrás juntando los omóplatos y vuelve despacio sin despegar el pecho.'
+    ],
+    cue: 'Como el pecho está apoyado, tu zona lumbar descansa al 100%.',
+    animKey: 'seated_row',
+    youtubeQuery: 'Matrix Seated Row machine how to use'
+  },
+  {
+    id: 'shoulder_press',
+    matrixName: 'Shoulder Press',
+    spanishName: 'Press de hombros guiado',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Torso)',
+    muscle: 'Hombros y Tríceps',
+    functionalBenefit: 'Da fuerza y movilidad para levantar objetos por encima de la cabeza sin pinzamientos.',
+    setupSteps: [
+      'Ajusta el asiento para que las asas empiecen justo a la altura de tus hombros/orejas.',
+      'Usa el agarre neutro (palmas enfrentadas) si notas más cómodos los hombros.',
+      'Empuja hacia arriba suave sin arquear la espalda baja.'
+    ],
+    cue: 'Empieza con poco peso las primeras semanas hasta que el movimiento sea natural.',
+    animKey: 'shoulder_press',
+    youtubeQuery: 'Matrix Shoulder Press machine how to use'
+  },
+  {
+    id: 'biceps_curl',
+    matrixName: 'Biceps Curl',
+    spanishName: 'Curl de bíceps en máquina',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Brazos)',
+    muscle: 'Bíceps',
+    functionalBenefit: 'Tu ejercicio conocido, bien ejecutado para fuerza de brazos y levantar peso en el día a día.',
+    setupSteps: [
+      'Ajusta el asiento para que tus axilas descansen cómodas sobre el borde superior del cojín.',
+      'Alinea los codos con el eje amarillo lateral de la máquina.',
+      'Flexiona los brazos sin levantar los hombros y baja despacio.'
+    ],
+    cue: 'No hace falta mover muchísimo peso: controla la bajada 2 segundos.',
+    animKey: 'biceps_curl',
+    youtubeQuery: 'Matrix Biceps Curl machine how to use'
+  },
+  {
+    id: 'triceps_press',
+    matrixName: 'Triceps Press / Extension',
+    spanishName: 'Press o extensión de tríceps',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Brazos)',
+    muscle: 'Tríceps',
+    functionalBenefit: 'Equilibra el brazo junto al bíceps y te ayuda a impulsarte al levantarte de sillas o camas.',
+    setupSteps: [
+      'Ajusta el asiento para apoyar bien la espalda y llegar cómodo a los manerales.',
+      'Mantén los codos pegados al cuerpo (no los abras hacia fuera).',
+      'Empuja hacia abajo extendiendo los brazos y vuelve frenando el peso.'
+    ],
+    cue: 'Si en VivaGym está libre la polea con cuerda, sirve exactamente igual.',
+    animKey: 'triceps_press',
+    youtubeQuery: 'Matrix Triceps Press machine how to use'
+  },
+  {
+    id: 'pec_fly',
+    matrixName: 'Pectoral Fly / Rear Delt',
+    spanishName: 'Aperturas de pecho / Espalda posterior',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Torso)',
+    muscle: 'Pecho o Hombro posterior',
+    functionalBenefit: 'Máquina 2 en 1 muy intuitiva: mirando al frente trabaja pecho; sentado al revés mejora muchísimo la postura.',
+    setupSteps: [
+      'Coloca los brazos de la máquina en la posición de apertura (pin superior amarillo).',
+      'Con codos ligeramente flexionados, junta las manos delante del pecho (o abre hacia atrás si vas al revés).',
+      'Acompaña la vuelta sin dejar caer las placas.'
+    ],
+    cue: 'Codos siempre a la altura del pecho, nunca por encima de los hombros.',
+    animKey: 'pec_fly',
+    youtubeQuery: 'Matrix Pectoral Fly Rear Delt how to use'
+  },
+  {
+    id: 'ab_crunch',
+    matrixName: 'Abdominal Crunch',
+    spanishName: 'Abdominales guiados en máquina',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Core)',
+    muscle: 'Abdomen y faja lumbar',
+    functionalBenefit: 'Fortalece el abdomen protegiendo la espalda sin tener que hacer cientos de abdominales en el suelo.',
+    setupSteps: [
+      'Siéntate cómodo, agarra las asas superiores junto a los hombros y coloca los pies en el apoyo.',
+      'Suelta el aire mientras flexionas suavemente el torso hacia delante usando el abdomen (no tirando del cuello).',
+      'Vuelve despacio hasta la vertical.'
+    ],
+    cue: 'Peso ligero-medio y movimiento lento: notarás el abdomen sin cargar el cuello.',
+    animKey: 'ab_crunch',
+    youtubeQuery: 'Matrix Abdominal Crunch machine how to use'
+  },
+  {
+    id: 'farmers_walk',
+    matrixName: "Zona Verde · Paseo del Granjero",
+    spanishName: 'Caminata con mancuernas (Farmer’s Walk)',
+    zone: 'verde',
+    zoneLabel: 'Zona Verde · Suelo verde y mancuernas',
+    muscle: 'Core, Agarre, Trapecio y Postura',
+    functionalBenefit: 'El ejercicio más funcional que existe: cargar bolsas, maletas y fortalecer toda la columna caminando.',
+    setupSteps: [
+      'Coge dos mancuernas pequeñas/medianas (ej. 8–12 kg por mano) en la zona de suelo verde.',
+      'Crece hacia arriba: pecho abierto, hombros atrás y abdomen firme.',
+      'Camina tranquilo de un extremo a otro del césped verde durante 30 segundos y descansa.'
+    ],
+    cue: 'No te inclines hacia los lados; camina recto y orgulloso.',
+    animKey: 'farmers_walk',
+    youtubeQuery: 'paseo del granjero mancuernas tecnica correcta'
+  },
+  {
+    id: 'glute_bridge',
+    matrixName: 'Zona Verde · Puente de Glúteo',
+    spanishName: 'Puente de glúteo en esterilla',
+    zone: 'verde',
+    zoneLabel: 'Zona Verde · Esterilla',
+    muscle: 'Glúteos y Zona lumbar sana',
+    functionalBenefit: 'Despierta los glúteos tras horas sentado y descarga la zona lumbar de forma súper cómoda.',
+    setupSteps: [
+      'Túmbate boca arriba en una esterilla con rodillas dobladas y pies apoyados cerca del glúteo.',
+      'Empuja con los talones y sube la cadera hasta alinear rodillas, cadera y hombros.',
+      'Aprieta glúteos 2 segundos arriba y baja suave vértebra a vértebra.'
+    ],
+    cue: 'No arquees la espalda baja de más; sube solo hasta quedar en línea recta.',
+    animKey: 'glute_bridge',
+    youtubeQuery: 'puente de gluteo esterilla tecnica principiantes'
+  },
+  {
+    id: 'goblet_box_squat',
+    matrixName: 'Zona Verde · Sentadilla a Cajón',
+    spanishName: 'Sentadilla controlada a banco/cajón con mancuerna',
+    zone: 'verde',
+    zoneLabel: 'Zona Verde · Mancuerna pequeña',
+    muscle: 'Piernas, Glúteos y Movilidad',
+    functionalBenefit: 'Entrena el gesto más importante de la vida diaria: sentarse y levantarse con potencia y seguridad.',
+    setupSteps: [
+      'Colócate de espaldas a un banco o cajón alto en la zona verde sujetando una mancuerna ligera (4–8 kg) al pecho.',
+      'Lleva la cadera atrás hasta tocar suavemente el cajón con el glúteo (sin desplomarte).',
+      'Vuelve a ponerte de pie empujando con toda la planta del pie.'
+    ],
+    cue: 'El cajón te da seguridad total y protege tus rodillas.',
+    animKey: 'goblet_box_squat',
+    youtubeQuery: 'sentadilla goblet a cajon tecnica'
+  },
+  {
+    id: 'bird_dog',
+    matrixName: 'Zona Verde · Bird-Dog',
+    spanishName: 'Pájaro-Perro en esterilla (estabilidad)',
+    zone: 'verde',
+    zoneLabel: 'Zona Verde · Esterilla',
+    muscle: 'Core profundo y Espalda baja',
+    functionalBenefit: 'Recomendado por fisioterapeutas para blindar la columna y mejorar equilibrio y coordinación.',
+    setupSteps: [
+      'Colócate a cuatro apoyos en una esterilla (manos bajo hombros, rodillas bajo caderas).',
+      'Estira despacio el brazo derecho adelante y la pierna izquierda atrás sin girar la cadera.',
+      'Aguanta 2 segundos, vuelve al centro y cambia de lado.'
+    ],
+    cue: 'Imagina que llevas un vaso de agua en la espalda y no quieres derramarlo.',
+    animKey: 'bird_dog',
+    youtubeQuery: 'ejercicio bird dog tecnica espalda sana'
+  },
+  {
+    id: 'elliptical',
+    matrixName: 'Elíptica Matrix + Podcast',
+    spanishName: 'Cardio Zona 2 sin impacto',
+    zone: 'cardio',
+    zoneLabel: 'Zona Cardio · Tu momento favorito',
+    muscle: 'Corazón, Resistencia y Quema de grasa',
+    functionalBenefit: 'Cero impacto para rodillas y tobillos, reduce grasa visceral y despeja la mente con tus podcasts.',
+    setupSteps: [
+      'Ponte tu podcast favorito y ajusta resistencia media-suave (nivel 4–7 según la máquina).',
+      'Mantén un ritmo constante donde puedas respirar cómodo (Zona 2 en tu Galaxy Watch Ultra).',
+      'Usa también los brazos móviles para activar todo el cuerpo.'
+    ],
+    cue: 'Tip BermeFit: hacer las máquinas primero (20–25 min) y la elíptica después te hará disfrutarla aún más como premio.',
+    animKey: 'elliptical',
+    youtubeQuery: 'eliptica postura correcta gimnasio'
+  }
+];
+
+export const GUIDE_BY_ID = Object.fromEntries(MATRIX_GUIDE.map((item) => [item.id, item]));
+
 export const EXERCISE_SWAPS = {
-  press_inclinado_manc: [
-    'Press inclinado en máquina convergente',
-    'Press inclinado en multipower (30°)',
-    'Press plano con mancuernas'
-  ],
-  remo_pecho_apoyado: [
-    'Remo en polea baja sentado (agarre neutro)',
-    'Remo unilateral con mancuerna en banco',
-    'Remo en máquina Hammer Strength'
-  ],
-  jalon_pecho: [
-    'Jalón agarre neutro cerrado',
-    'Dominadas asistidas en máquina',
-    'Pullover en polea alta con cuerda'
-  ],
-  press_hombro_maq: [
-    'Press militar sentado con mancuernas',
-    'Press Arnold con mancuernas',
-    'Press en multipower sentado'
-  ],
-  elevaciones_laterales: [
-    'Elevaciones laterales en polea baja',
-    'Elevaciones laterales en máquina',
-    'Remo al mentón agarre ancho en polea'
-  ],
-  triceps_polea: [
-    'Extensión de tríceps sobre la cabeza en polea',
-    'Fondos asistidos en máquina',
-    'Press francés con barra Z'
-  ],
-  prensa_inclinada: [
-    'Sentadilla Hack en máquina',
-    'Sentadilla Goblet con mancuerna',
-    'Sentadilla en multipower'
-  ],
-  peso_muerto_rumano: [
-    'Peso muerto rumano en multipower',
-    'Hip Thrust en máquina / barra',
-    'Extensiones de cadera en banco 45°'
-  ],
-  curl_femoral: [
-    'Curl femoral tumbado',
-    'Curl femoral unilateral de pie',
-    'Peso muerto piernas semirrígidas con mancuernas'
-  ],
-  extension_cuadriceps: [
-    'Zancada estática asistida (split squat)',
-    'Step-up controlado en cajón bajo',
-    'Prensa horizontal unilateral'
-  ],
-  gemelo_prensa: [
-    'Elevación de talones de pie en máquina',
-    'Elevación de talones sentado',
-    'Gemelo en multipower con step'
-  ],
-  pallof_press: [
-    'Plancha frontal inclinada en banco',
-    'Dead Bug controlado en colchoneta',
-    'Crunch en polea alta de rodillas'
-  ],
-  press_pecho_maq: [
-    'Press banca con barra',
-    'Press plano con mancuernas',
-    'Aperturas en máquina Peck-Deck'
-  ],
-  remo_polea_baja: [
-    'Remo con pecho apoyado en máquina',
-    'Remo en T con apoyo',
-    'Remo con mancuerna a una mano'
-  ],
-  face_pull: [
-    'Pájaros en máquina (Peck-Deck inverso)',
-    'Vuelos posteriores con mancuernas en banco',
-    'Band pull-apart con banda elástica'
-  ],
-  curl_biceps_inclinado: [
-    'Curl martillo con mancuernas',
-    'Curl en polea baja con barra Z',
-    'Curl predicador en máquina'
-  ],
-  sentadilla_hack: [
-    'Prensa inclinada 45°',
-    'Sentadilla Goblet profunda',
-    'Prensa horizontal en máquina'
-  ],
-  hip_thrust: [
-    'Puente de glúteo con mancuerna',
-    'Patada de glúteo en polea',
-    'Peso muerto rumano con mancuernas'
-  ],
-  abductores_maq: [
-    'Caminata lateral con miniband',
-    'Aductores + Abductores superserie en máquina',
-    'Clamshell con goma elástica'
-  ],
-  cardio_zona2: [
-    'Cinta inclinada (8–10% a 4.5–5.2 km/h)',
-    'Bicicleta estática resistencia media (75–85 rpm)',
-    'Elíptica de bajo impacto articular'
-  ]
+  leg_press: ['Leg Extension (Placa Azul)', 'Sentadilla a cajón en Zona Verde'],
+  chest_press: ['Pectoral Fly (Placa Amarilla)', 'Press con mancuernas en banco'],
+  lat_pulldown: ['Seated Row (Placa Amarilla)', 'Jalón en polea con agarre neutro'],
+  biceps_curl: ['Curl de bíceps con mancuernas pequeñas en Zona Verde', 'Curl en polea baja'],
+  seated_leg_curl: ['Puente de glúteo en esterilla (Zona Verde)', 'Curl femoral tumbado'],
+  seated_row: ['Lat Pulldown (Placa Amarilla)', 'Remo en polea baja'],
+  shoulder_press: ['Elevaciones laterales con mancuernas ligeras (Zona Verde)', 'Press con mancuernas sentado'],
+  triceps_press: ['Extensión de tríceps en polea con cuerda', 'Press cerrado suave'],
+  leg_extension: ['Leg Press (Placa Azul)', 'Sentadilla a cajón (Zona Verde)'],
+  hip_abduction: ['Caminata lateral en Zona Verde', 'Puente de glúteo en esterilla'],
+  pec_fly: ['Chest Press (Placa Amarilla)', 'Seated Row (si haces hombro posterior)'],
+  ab_crunch: ['Bird-Dog en esterilla (Zona Verde)', 'Plancha inclinada apoyado en banco'],
+  farmers_walk: ['Plancha inclinada apoyado en banco (3×25 s)', 'Caminata suave llevando 1 mancuerna por lado'],
+  glute_bridge: ['Abductores en máquina (Placa Azul)', 'Sentadilla a cajón'],
+  goblet_box_squat: ['Leg Press suave (Placa Azul)', 'Puente de glúteo en esterilla'],
+  bird_dog: ['Abdominal Crunch Matrix', 'Dead Bug tumbado boca arriba en esterilla']
 };
 
 export const WORKOUT_SPLITS = {
-  torso_pierna_4: {
-    id: 'torso_pierna_4',
-    name: 'Torso / Pierna · 4 Días (Recomendado)',
-    subtitle: 'Frecuencia 2 por grupo muscular · Óptimo para perder grasa protegiendo músculo y articulaciones',
+  vivagym_matrix_3: {
+    id: 'vivagym_matrix_3',
+    name: "VivaGym L'Eliana · 3 Días Matrix + Zona Verde (Recomendado)",
+    subtitle: '3 días/semana · ~22 min fuerza variada (4 máquinas Matrix + Zona Verde) + 30 min elíptica con podcast',
     days: [
       {
-        id: 'tp_torso_a',
-        shortDay: 'Día 1',
-        title: 'Torso A — Empuje y Tirón Base',
-        focus: 'Pecho, Espalda, Hombros y Tríceps',
-        durationMin: 55,
-        cardioNote: 'Opcional al acabar: 15 min cinta inclinada en Zona 2 (controla con Galaxy Watch Ultra)',
+        id: 'vg_dia_a',
+        shortDay: 'Día A',
+        title: 'Día A — Base Completa (Empuje, Espalda Alta y Pierna)',
+        focus: 'Piernas, Pecho, Espalda alta, Bíceps y Zona Verde',
+        strengthMin: 22,
+        ellipticalMin: 30,
+        whyThisCombo: 'Conserva lo que ya dominas (pecho, pierna y bíceps) e introduce tu primera máquina clave de espalda (Lat Pulldown) + 5 min en suelo verde.',
         exercises: [
-          {
-            id: 'press_inclinado_manc',
-            name: 'Press inclinado con mancuernas (30°)',
-            muscle: 'Pecho superior',
-            sets: 4,
-            repRange: '8–10',
-            rir: '1–2',
-            restSec: 120,
-            defaultWeight: 22,
-            cue: 'Escápulas retraídas, codos a ~45° del torso. Baja controlado en 2–3 s.'
-          },
-          {
-            id: 'remo_pecho_apoyado',
-            name: 'Remo en máquina con pecho apoyado',
-            muscle: 'Espalda media',
-            sets: 4,
-            repRange: '8–12',
-            rir: '1–2',
-            restSec: 120,
-            defaultWeight: 55,
-            cue: 'El apoyo pectoral protege la zona lumbar y maximiza el estímulo dorsal.'
-          },
-          {
-            id: 'jalon_pecho',
-            name: 'Jalón al pecho agarre prono medio',
-            muscle: 'Dorsal ancho',
-            sets: 3,
-            repRange: '10–12',
-            rir: '1–2',
-            restSec: 90,
-            defaultWeight: 55,
-            cue: 'Lleva los codos hacia las caderas sin balancear el tronco.'
-          },
-          {
-            id: 'press_hombro_maq',
-            name: 'Press de hombro en máquina convergente',
-            muscle: 'Deltoides',
-            sets: 3,
-            repRange: '10–12',
-            rir: '2',
-            restSec: 90,
-            defaultWeight: 35,
-            cue: 'Rango completo sin hiperextender la espalda baja.'
-          },
-          {
-            id: 'elevaciones_laterales',
-            name: 'Elevaciones laterales con mancuernas',
-            muscle: 'Deltoides lateral',
-            sets: 3,
-            repRange: '12–15',
-            rir: '1',
-            restSec: 60,
-            defaultWeight: 10,
-            cue: 'Sube hasta línea de hombros liderando con el codo, pausa breve arriba.'
-          },
-          {
-            id: 'triceps_polea',
-            name: 'Extensión de tríceps en polea con cuerda',
-            muscle: 'Tríceps',
-            sets: 3,
-            repRange: '10–14',
-            rir: '1',
-            restSec: 60,
-            defaultWeight: 25,
-            cue: 'Codos fijos a los costados; abre la cuerda al final de la extensión.'
-          }
+          { id: 'leg_press', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 60 },
+          { id: 'chest_press', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 35 },
+          { id: 'lat_pulldown', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 35, isNewForUser: true },
+          { id: 'biceps_curl', sets: 2, repRange: '12', restSec: 60, defaultWeight: 20 },
+          { id: 'farmers_walk', sets: 3, repRange: '30 s', restSec: 45, defaultWeight: 10, isGreenZone: true }
         ]
       },
       {
-        id: 'tp_pierna_a',
-        shortDay: 'Día 2',
-        title: 'Pierna A — Cuádriceps y Cadena Posterior',
-        focus: 'Cuádriceps, Isquios, Gemelo y Core',
-        durationMin: 55,
-        cardioNote: 'Día de pierna: prioriza pasos suaves durante el día en lugar de cardio intenso post-entreno',
+        id: 'vg_dia_b',
+        shortDay: 'Día B',
+        title: 'Día B — Espalda Sana, Pierna Posterior y Hombros',
+        focus: 'Isquios, Espalda media, Hombros, Tríceps y Esterilla',
+        strengthMin: 22,
+        ellipticalMin: 30,
+        whyThisCombo: 'El día más agradecido para tu postura y rodillas: equilibra todo lo que antes no entrenabas con máquinas Matrix súper cómodas.',
         exercises: [
-          {
-            id: 'prensa_inclinada',
-            name: 'Prensa inclinada 45°',
-            muscle: 'Cuádriceps y Glúteos',
-            sets: 4,
-            repRange: '8–12',
-            rir: '1–2',
-            restSec: 150,
-            defaultWeight: 140,
-            cue: 'Excelente relación estímulo/fatiga sin carga axial lumbar. No despegues el sacro del respaldo.'
-          },
-          {
-            id: 'peso_muerto_rumano',
-            name: 'Peso muerto rumano con mancuernas',
-            muscle: 'Isquios y Glúteos',
-            sets: 4,
-            repRange: '8–10',
-            rir: '2',
-            restSec: 120,
-            defaultWeight: 24,
-            cue: 'Bisagra de cadera llevando glúteos atrás, columna neutra y rodillas semibloqueadas.'
-          },
-          {
-            id: 'extension_cuadriceps',
-            name: 'Extensión de cuádriceps en máquina',
-            muscle: 'Cuádriceps',
-            sets: 3,
-            repRange: '12–15',
-            rir: '1',
-            restSec: 75,
-            defaultWeight: 55,
-            cue: 'Sostén 1 segundo arriba en máxima contracción; baja sin soltar el peso de golpe.'
-          },
-          {
-            id: 'curl_femoral',
-            name: 'Curl femoral sentado en máquina',
-            muscle: 'Isquiotibiales',
-            sets: 3,
-            repRange: '10–14',
-            rir: '1',
-            restSec: 75,
-            defaultWeight: 50,
-            cue: 'Ajusta el rodillo firme sobre los muslos; máximo estiramiento al inicio.'
-          },
-          {
-            id: 'gemelo_prensa',
-            name: 'Elevación de gemelos en prensa',
-            muscle: 'Gemelos',
-            sets: 3,
-            repRange: '12–16',
-            rir: '1',
-            restSec: 60,
-            defaultWeight: 90,
-            cue: 'Pausa de 2 s en el estiramiento inferior para eliminar el rebote del tendón.'
-          },
-          {
-            id: 'pallof_press',
-            name: 'Press Pallof antirotación en polea',
-            muscle: 'Core profundo',
-            sets: 3,
-            repRange: '12/lado',
-            rir: '2',
-            restSec: 60,
-            defaultWeight: 15,
-            cue: 'Abdomen firme y glúteos activos; protege la columna sin sobrecargar flexores.'
-          }
+          { id: 'seated_leg_curl', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 35, isNewForUser: true },
+          { id: 'seated_row', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 35, isNewForUser: true },
+          { id: 'shoulder_press', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 20, isNewForUser: true },
+          { id: 'triceps_press', sets: 2, repRange: '12', restSec: 60, defaultWeight: 25, isNewForUser: true },
+          { id: 'glute_bridge', sets: 3, repRange: '12', restSec: 45, defaultWeight: 0, isGreenZone: true }
         ]
       },
       {
-        id: 'tp_torso_b',
-        shortDay: 'Día 3',
-        title: 'Torso B — Densidad y Salud de Hombro',
-        focus: 'Espalda, Pecho, Hombro Posterior y Bíceps',
-        durationMin: 55,
-        cardioNote: 'Opcional al acabar: 20 min bicicleta o cinta inclinada en Zona 2',
+        id: 'vg_dia_c',
+        shortDay: 'Día C',
+        title: 'Día C — Funcional, Cadera, Pecho y Core',
+        focus: 'Cuádriceps, Cadera, Pecho/Postura, Abdomen y Zona Verde',
+        strengthMin: 22,
+        ellipticalMin: 30,
+        whyThisCombo: 'Cierra la semana trabajando estabilidad de cadera, core y el gesto funcional de sentarse/levantarse para sentirte más ágil cada semana.',
         exercises: [
-          {
-            id: 'press_pecho_maq',
-            name: 'Press de pecho plano en máquina convergente',
-            muscle: 'Pecho medio',
-            sets: 4,
-            repRange: '8–12',
-            rir: '1–2',
-            restSec: 120,
-            defaultWeight: 60,
-            cue: 'Estabilidad máxima para exprimir la hipertrofia de forma segura.'
-          },
-          {
-            id: 'remo_polea_baja',
-            name: 'Remo sentado en polea baja (agarre neutro)',
-            muscle: 'Espalda completa',
-            sets: 4,
-            repRange: '10–12',
-            rir: '1–2',
-            restSec: 120,
-            defaultWeight: 60,
-            cue: 'Pecho erguido, tira hacia el ombligo juntando escápulas al final.'
-          },
-          {
-            id: 'jalon_pecho',
-            name: 'Jalón unilateral o agarre neutro estrecho',
-            muscle: 'Dorsal',
-            sets: 3,
-            repRange: '10–12',
-            rir: '1–2',
-            restSec: 90,
-            defaultWeight: 50,
-            cue: 'Estira bien arriba al subir y evita encoger los hombros hacia las orejas.'
-          },
-          {
-            id: 'face_pull',
-            name: 'Face Pull en polea alta con cuerda',
-            muscle: 'Deltoides posterior y manguito',
-            sets: 3,
-            repRange: '15–18',
-            rir: '1–2',
-            restSec: 60,
-            defaultWeight: 20,
-            cue: 'Tira hacia la frente haciendo rotación externa; clave para postura y salud del hombro.'
-          },
-          {
-            id: 'curl_biceps_inclinado',
-            name: 'Curl de bíceps en banco inclinado (45°)',
-            muscle: 'Bíceps',
-            sets: 3,
-            repRange: '10–12',
-            rir: '1',
-            restSec: 75,
-            defaultWeight: 12,
-            cue: 'Codos atrás del torso para trabajar el bíceps en máximo estiramiento.'
-          },
-          {
-            id: 'triceps_polea',
-            name: 'Extensión de tríceps sobre la cabeza en polea',
-            muscle: 'Tríceps (cabeza larga)',
-            sets: 3,
-            repRange: '12–15',
-            rir: '1',
-            restSec: 60,
-            defaultWeight: 22,
-            cue: 'Mantén los brazos pegados cerca de la cabeza y controla la fase excéntrica.'
-          }
-        ]
-      },
-      {
-        id: 'tp_pierna_b',
-        shortDay: 'Día 4',
-        title: 'Pierna B — Glúteo, Fuerza y Estabilidad',
-        focus: 'Glúteos, Cuádriceps, Isquios y Core',
-        durationMin: 55,
-        cardioNote: 'Opcional: 10–15 min caminata suave de descarga',
-        exercises: [
-          {
-            id: 'sentadilla_hack',
-            name: 'Sentadilla Hack en máquina (o Prensa horizontal)',
-            muscle: 'Cuádriceps',
-            sets: 4,
-            repRange: '8–10',
-            rir: '1–2',
-            restSec: 150,
-            defaultWeight: 80,
-            cue: 'Talones bien apoyados, rodillas alineadas con las puntas de los pies.'
-          },
-          {
-            id: 'hip_thrust',
-            name: 'Hip Thrust en máquina o barra',
-            muscle: 'Glúteo mayor',
-            sets: 4,
-            repRange: '10–12',
-            rir: '1–2',
-            restSec: 120,
-            defaultWeight: 80,
-            cue: 'Barbilla recogida, empuja con talones y aguanta 1 s arriba sin arquear lumbar.'
-          },
-          {
-            id: 'curl_femoral',
-            name: 'Curl femoral tumbado',
-            muscle: 'Isquiotibiales',
-            sets: 3,
-            repRange: '10–12',
-            rir: '1',
-            restSec: 90,
-            defaultWeight: 45,
-            cue: 'Mantén la cadera pegada al banco durante toda la subida.'
-          },
-          {
-            id: 'abductores_maq',
-            name: 'Abductores de cadera en máquina',
-            muscle: 'Glúteo medio / estabilidad',
-            sets: 3,
-            repRange: '15–18',
-            rir: '1',
-            restSec: 60,
-            defaultWeight: 55,
-            cue: 'Fortalece estabilidad de cadera y protege rodillas al caminar y hacer fuerza.'
-          },
-          {
-            id: 'gemelo_prensa',
-            name: 'Gemelos sentado en máquina',
-            muscle: 'Sóleo / Gemelos',
-            sets: 3,
-            repRange: '12–15',
-            rir: '1',
-            restSec: 60,
-            defaultWeight: 40,
-            cue: 'Recorrido completo y lento.'
-          },
-          {
-            id: 'pallof_press',
-            name: 'Plancha frontal (en banco o suelo)',
-            muscle: 'Core',
-            sets: 3,
-            repRange: '40–60 s',
-            rir: '2',
-            restSec: 60,
-            defaultWeight: 0,
-            cue: 'Empuja el suelo/banco, retroversión pélvica suave y respiración controlada.'
-          }
-        ]
-      },
-      {
-        id: 'tp_zona2',
-        shortDay: 'Extra',
-        title: 'Cardio Zona 2 + Movilidad (Galaxy Watch Ultra)',
-        focus: 'Oxidación de grasas, VO2 y recuperación',
-        durationMin: 40,
-        cardioNote: 'Activa "Cinta" o "Bici" en tu Galaxy Watch Ultra y mantente en Zona 2 (60–70% FC máx)',
-        exercises: [
-          {
-            id: 'cardio_zona2',
-            name: 'Cinta inclinada o Elíptica en Zona 2',
-            muscle: 'Sistema aeróbico',
-            sets: 1,
-            repRange: '30–40 min',
-            rir: 'Conversacional',
-            restSec: 60,
-            defaultWeight: 0,
-            cue: 'Debes poder hablar en frases cortas sin ahogarte. Bajo impacto para cuidar rodillas y tobillos.'
-          },
-          {
-            id: 'pallof_press',
-            name: 'Dead Bug + Movilidad torácica y de cadera',
-            muscle: 'Core y Movilidad',
-            sets: 3,
-            repRange: '10/lado',
-            rir: 'Suave',
-            restSec: 45,
-            defaultWeight: 0,
-            cue: 'Mejora la postura y acelera la recuperación entre sesiones de fuerza.'
-          }
+          { id: 'leg_extension', sets: 3, repRange: '12', restSec: 60, defaultWeight: 35 },
+          { id: 'hip_abduction', sets: 3, repRange: '12–15', restSec: 60, defaultWeight: 40, isNewForUser: true },
+          { id: 'pec_fly', sets: 3, repRange: '12', restSec: 60, defaultWeight: 30, isNewForUser: true },
+          { id: 'ab_crunch', sets: 2, repRange: '12–15', restSec: 60, defaultWeight: 25, isNewForUser: true },
+          { id: 'goblet_box_squat', sets: 2, repRange: '10', restSec: 60, defaultWeight: 6, isGreenZone: true },
+          { id: 'bird_dog', sets: 2, repRange: '8/lado', restSec: 45, defaultWeight: 0, isGreenZone: true }
         ]
       }
     ]
   },
-  full_body_3: {
-    id: 'full_body_3',
-    name: 'Full Body · 3 Días',
-    subtitle: 'Ideal para semanas con agenda apretada manteniendo estímulo completo',
+  vivagym_sin_ganas: {
+    id: 'vivagym_sin_ganas',
+    name: 'Modo "Hoy Cuesta Arrancar" · 15 min + Elíptica',
+    subtitle: 'Para días de cansancio o cero ganas: versión corta de 3 máquinas que mantiene tu hábito y suma XP igual',
     days: [
       {
-        id: 'fb_a',
-        shortDay: 'Día A',
-        title: 'Full Body A — Patrones Base',
-        focus: 'Cuerpo completo',
-        durationMin: 60,
-        cardioNote: '15 min Zona 2 opcional al finalizar',
+        id: 'vg_express',
+        shortDay: 'Express',
+        title: 'Sesión Express Antirrendición (15 min + Podcast)',
+        focus: '3 máquinas clave de cuerpo completo · Cero excusas',
+        strengthMin: 15,
+        ellipticalMin: 25,
+        whyThisCombo: 'En los días en que no te apetece nada ir, cumplir esta versión corta vale ORO: mantienes el hábito vivo sin sufrir.',
         exercises: [
-          { id: 'prensa_inclinada', name: 'Prensa inclinada 45°', muscle: 'Pierna', sets: 4, repRange: '8–12', rir: '1–2', restSec: 150, defaultWeight: 140, cue: 'Controla el descenso y mantén la lumbar apoyada.' },
-          { id: 'press_inclinado_manc', name: 'Press inclinado con mancuernas', muscle: 'Pecho', sets: 4, repRange: '8–10', rir: '1–2', restSec: 120, defaultWeight: 22, cue: 'Codos a 45°, recorrido limpio.' },
-          { id: 'remo_pecho_apoyado', name: 'Remo en máquina con pecho apoyado', muscle: 'Espalda', sets: 4, repRange: '10–12', rir: '1–2', restSec: 120, defaultWeight: 55, cue: 'Junta escápulas al final.' },
-          { id: 'curl_femoral', name: 'Curl femoral sentado', muscle: 'Isquios', sets: 3, repRange: '10–14', rir: '1', restSec: 90, defaultWeight: 50, cue: 'Excéntrica lenta.' },
-          { id: 'elevaciones_laterales', name: 'Elevaciones laterales', muscle: 'Hombro', sets: 3, repRange: '12–15', rir: '1', restSec: 60, defaultWeight: 10, cue: 'Sin impulso lumbar.' },
-          { id: 'pallof_press', name: 'Press Pallof en polea', muscle: 'Core', sets: 3, repRange: '12/lado', rir: '2', restSec: 60, defaultWeight: 15, cue: 'Tronco completamente estable.' }
-        ]
-      },
-      {
-        id: 'fb_b',
-        shortDay: 'Día B',
-        title: 'Full Body B — Cadena Posterior y Tirón',
-        focus: 'Cuerpo completo',
-        durationMin: 60,
-        cardioNote: '15 min bicicleta estática en Zona 2',
-        exercises: [
-          { id: 'peso_muerto_rumano', name: 'Peso muerto rumano con mancuernas', muscle: 'Isquios / Glúteo', sets: 4, repRange: '8–10', rir: '2', restSec: 120, defaultWeight: 24, cue: 'Cadera atrás, espalda neutra.' },
-          { id: 'jalon_pecho', name: 'Jalón al pecho agarre prono', muscle: 'Dorsal', sets: 4, repRange: '10–12', rir: '1–2', restSec: 90, defaultWeight: 55, cue: 'Codos hacia abajo, pecho alto.' },
-          { id: 'press_hombro_maq', name: 'Press hombro en máquina', muscle: 'Hombros', sets: 3, repRange: '10–12', rir: '1–2', restSec: 90, defaultWeight: 35, cue: 'Empuje vertical controlado.' },
-          { id: 'extension_cuadriceps', name: 'Extensión de cuádriceps', muscle: 'Cuádriceps', sets: 3, repRange: '12–15', rir: '1', restSec: 75, defaultWeight: 55, cue: 'Pausa arriba.' },
-          { id: 'curl_biceps_inclinado', name: 'Curl bíceps inclinado', muscle: 'Bíceps', sets: 3, repRange: '10–12', rir: '1', restSec: 60, defaultWeight: 12, cue: 'Sin balancear hombros.' },
-          { id: 'triceps_polea', name: 'Extensión tríceps en polea', muscle: 'Tríceps', sets: 3, repRange: '12–14', rir: '1', restSec: 60, defaultWeight: 25, cue: 'Codos pegados al cuerpo.' }
-        ]
-      },
-      {
-        id: 'fb_c',
-        shortDay: 'Día C',
-        title: 'Full Body C — Fuerza Controlada y Glúteo',
-        focus: 'Cuerpo completo',
-        durationMin: 60,
-        cardioNote: '20 min cinta inclinada Zona 2',
-        exercises: [
-          { id: 'sentadilla_hack', name: 'Sentadilla Hack en máquina', muscle: 'Cuádriceps', sets: 4, repRange: '8–10', rir: '1–2', restSec: 150, defaultWeight: 80, cue: 'Profundidad cómoda y talones firmes.' },
-          { id: 'press_pecho_maq', name: 'Press de pecho en máquina', muscle: 'Pecho', sets: 4, repRange: '10–12', rir: '1–2', restSec: 120, defaultWeight: 60, cue: 'Recorrido completo.' },
-          { id: 'remo_polea_baja', name: 'Remo en polea baja neutro', muscle: 'Espalda', sets: 4, repRange: '10–12', rir: '1–2', restSec: 90, defaultWeight: 60, cue: 'Espalda recta.' },
-          { id: 'hip_thrust', name: 'Hip Thrust en máquina', muscle: 'Glúteo', sets: 3, repRange: '10–12', rir: '1–2', restSec: 120, defaultWeight: 80, cue: 'Aprieta glúteos arriba.' },
-          { id: 'face_pull', name: 'Face Pull en polea', muscle: 'Hombro posterior', sets: 3, repRange: '15–18', rir: '1–2', restSec: 60, defaultWeight: 20, cue: 'Rotación externa completa.' },
-          { id: 'gemelo_prensa', name: 'Gemelos en prensa', muscle: 'Gemelos', sets: 3, repRange: '12–15', rir: '1', restSec: 60, defaultWeight: 90, cue: 'Pausa abajo.' }
+          { id: 'leg_press', sets: 3, repRange: '10', restSec: 60, defaultWeight: 55 },
+          { id: 'seated_row', sets: 3, repRange: '10', restSec: 60, defaultWeight: 35, isNewForUser: true },
+          { id: 'chest_press', sets: 3, repRange: '10', restSec: 60, defaultWeight: 30 },
+          { id: 'farmers_walk', sets: 2, repRange: '30 s', restSec: 45, defaultWeight: 8, isGreenZone: true }
         ]
       }
     ]
@@ -521,86 +425,111 @@ export const WORKOUT_SPLITS = {
 };
 
 export const PROTEIN_PRESETS = [
-  { label: 'Batido Whey / Proteína', grams: 30, kcal: 135 },
-  { label: 'Pechuga pollo / pavo (200g)', grams: 44, kcal: 240 },
-  { label: 'Huevos x3 + 150 ml claras', grams: 34, kcal: 280 },
-  { label: 'Salmón / Atún / Merluza (200g)', grams: 40, kcal: 300 },
-  { label: 'Queso fresco batido 0% (250g)', grams: 22, kcal: 125 },
-  { label: 'Ternera magra / Lomo (200g)', grams: 42, kcal: 290 }
+  { label: 'Batido Whey / Proteína', grams: 30 },
+  { label: 'Pollo / Pavo (200g)', grams: 44 },
+  { label: '3 Huevos + claras', grams: 32 },
+  { label: 'Pescado / Atún (200g)', grams: 40 },
+  { label: 'Queso fresco batido / Yogur proteico', grams: 24 },
+  { label: 'Lomo / Ternera magra (200g)', grams: 42 }
 ];
 
 export const COACHING_TIPS = [
   {
-    title: 'Por qué tu proteína se calcula sobre tu masa magra (no sobre 135 kg)',
-    body: 'Con 188 cm y 135 kg, usar 2 g/kg de peso total daría 270 g innecesarios. Usar ~2.1 g/kg de masa magra (o ~1 g/cm de altura: ~185–190 g/día) protege al 100% tu músculo en déficit y es mucho más cómodo de digerir y sostener.'
+    title: '¡Tus datos reales de Zepp Life tienen una MUY buena noticia!',
+    body: 'Entre el 2 de marzo y el 29 de abril bajaste 1,40 kg y 1,22 kg fueron pura grasa, manteniendo 76,56 kg de masa muscular ("Bueno"). Tu año de gimnasio ya está funcionando.'
   },
   {
-    title: 'El truco real de la recomposición: la báscula miente en días sueltos',
-    body: 'Tu peso puede fluctuar ±1.5 kg por glucógeno, sal y agua tras entrenar pierna. Evalúa siempre la media semanal de la Xiaomi Scale 2 junto a tu progresión de cargas en el gimnasio y la circunferencia de cintura.'
+    title: 'Truco de oro para disfrutar más el VivaGym',
+    body: 'Prueba a hacer los 20–22 min de máquinas Matrix PRIMERO (cuando estás fresco) y dejar tus 30 min de elíptica + podcast para el final como recompensa relajada.'
   },
   {
-    title: 'Galaxy Watch Ultra + Zona 2 = grasa fuera sin quemar tus piernas',
-    body: 'Caminar con inclinación (8–10%) o hacer elíptica en Zona 2 (60–70% FC máx) oxida grasa de forma eficiente sin castigar rodillas ni interferir con la recuperación de tu entrenamiento de fuerza.'
+    title: 'Dos objetivos fáciles según tu Xiaomi Scale 2: Agua (44,1%) y Proteína (14,5%)',
+    body: 'Beber un vaso grande de agua al levantarte y llevar una botella de 750 ml al gimnasio ya te acerca a tus 3,2 L diarios y mejora energía, recuperación y sensación de saciedad.'
   },
   {
-    title: 'Sobrecarga progresiva: tu seguro de masa muscular',
-    body: 'Mientras mantengas o subas tus kilos/repeticiones en los ejercicios principales (prensa, press inclinado, remos, jalones), tu cuerpo recibe una señal clara: "necesito este músculo, quema la grasa en su lugar".'
+    title: 'No hace falta que te encante el deporte para ganar salud',
+    body: 'Tu objetivo no es competir: es tener una espalda sin dolores, piernas fuertes para cualquier plan y bajar poco a poco la grasa visceral de 17 hacia menos de 12. 3 días bien hechos bastan.'
   }
 ];
 
 /**
- * Cálculos científicos de recomposición corporal
+ * Registros reales extraídos de las capturas de Zepp Life de Tomás Berná
  */
+export function createTomasStarterMeasurements() {
+  return [
+    {
+      id: 'zepp-2026-03-02',
+      date: '2026-03-02',
+      weightKg: 131.8,
+      bodyFatPct: 38.6,
+      muscleMassKg: 76.73,
+      boneMassKg: 4.12,
+      waterPct: 43.8,
+      proteinPct: 14.4,
+      visceralFat: 17,
+      bmr: 2295,
+      bodyScore: 44,
+      bodyAge: 69,
+      source: 'Zepp Life (histórico 2 mar)'
+    },
+    {
+      id: 'zepp-2026-04-29',
+      date: '2026-04-29',
+      weightKg: 130.4,
+      bodyFatPct: 38.1,
+      muscleMassKg: 76.56,
+      boneMassKg: 4.12,
+      waterPct: 44.1,
+      proteinPct: 14.5,
+      visceralFat: 17,
+      bmr: 2290,
+      bodyScore: 45,
+      bodyAge: 69,
+      source: 'Zepp Life (captura real)'
+    }
+  ];
+}
+
 export function calculateRecompMetrics(profile, latestWeightKg = null, latestFatPct = null) {
-  const weight = latestWeightKg || profile.startWeightKg || 135;
+  const weight = latestWeightKg || profile.startWeightKg || 130.4;
   const height = profile.heightCm || 188;
-  const age = profile.age || 35;
+  const age = profile.age || 42;
   const sex = profile.sex || 'male';
-  const fatPct = latestFatPct ?? profile.estimatedBodyFatPct ?? 35;
+  const fatPct = latestFatPct ?? profile.estimatedBodyFatPct ?? 38.1;
 
   const heightM = height / 100;
   const bmi = weight / (heightM * heightM);
 
   const fatMassKg = weight * (fatPct / 100);
   const leanMassKg = Math.max(40, weight - fatMassKg);
-  const skeletalMuscleEstKg = leanMassKg * 0.55; // Estimación orientativa si no viene de BIA
 
-  // Mifflin-St Jeor (validado para población con sobrepeso/obesidad también; promediado con Katch-McArdle si hay BIA)
+  // Combinamos Mifflin-St Jeor con Katch-McArdle (muy cercano a tus 2.290 kcal de Zepp Life!)
   const bmrMifflin = sex === 'male'
     ? 10 * weight + 6.25 * height - 5 * age + 5
     : 10 * weight + 6.25 * height - 5 * age - 161;
   const bmrKatch = 370 + 21.6 * leanMassKg;
   const bmr = Math.round((bmrMifflin + bmrKatch) / 2);
 
-  const tdee = Math.round(bmr * (profile.activityLevel || 1.45));
-  const deficit = profile.deficitKcal || 550;
+  const tdee = Math.round(bmr * (profile.activityLevel || 1.38));
+  const deficit = profile.deficitKcal || 450;
   const targetCalories = Math.max(1650, tdee - deficit);
 
-  // Proteína basada en masa magra / altura de referencia (~2.1 g/kg LBM, acotada entre 1.8 y 2.2)
-  const proteinGrams = Math.round(Math.min(230, Math.max(140, leanMassKg * 2.15)));
-  const proteinKcal = proteinGrams * 4;
-
-  // Grasas saludables ~0.85 g/kg de masa magra (mínimo 60 g para salud hormonal)
+  // Proteína calculada sobre masa magra (~2.15 g/kg de masa magra ≈ 174 g/día)
+  const proteinGrams = Math.round(Math.min(215, Math.max(135, leanMassKg * 2.15)));
   const fatGrams = Math.round(Math.max(60, leanMassKg * 0.85));
-  const fatKcal = fatGrams * 9;
+  const carbGrams = Math.max(100, Math.round((targetCalories - proteinGrams * 4 - fatGrams * 9) / 4));
 
-  // Carbohidratos: el resto de calorías para rendir en el gimnasio
-  const carbGrams = Math.max(100, Math.round((targetCalories - proteinKcal - fatKcal) / 4));
-
-  // Ritmo estimado semanal (7700 kcal ≈ 1 kg tejido adiposo)
   const weeklyLossKg = Number(((deficit * 7) / 7700).toFixed(2));
   const weeklyLossPct = Number(((weeklyLossKg / weight) * 100).toFixed(2));
 
-  // Zonas de frecuencia cardíaca (Tanaka + Karvonen)
   const maxHr = Math.round(208 - 0.7 * age);
-  const restingHr = profile.restingHr || 64;
+  const restingHr = profile.restingHr || 66;
   const hrr = maxHr - restingHr;
   const hrZones = [
-    { zone: 'Z1', name: 'Recuperación', pct: '50–60%', min: Math.round(restingHr + hrr * 0.50), max: Math.round(restingHr + hrr * 0.60), desc: 'Paseos suaves y vuelta a la calma' },
-    { zone: 'Z2', name: 'Quema de grasa / Base', pct: '60–70%', min: Math.round(restingHr + hrr * 0.60), max: Math.round(restingHr + hrr * 0.70), desc: 'Óptima para cinta inclinada / bici sin fatigar músculo', highlight: true },
-    { zone: 'Z3', name: 'Aeróbico moderado', pct: '70–80%', min: Math.round(restingHr + hrr * 0.70), max: Math.round(restingHr + hrr * 0.80), desc: 'Mejora capacidad cardiovascular' },
-    { zone: 'Z4', name: 'Umbral anaeróbico', pct: '80–90%', min: Math.round(restingHr + hrr * 0.80), max: Math.round(restingHr + hrr * 0.90), desc: 'Intervalos cortos (usar con moderación)' },
-    { zone: 'Z5', name: 'Esfuerzo máximo', pct: '90–100%', min: Math.round(restingHr + hrr * 0.90), max: maxHr, desc: 'Picos máximos' }
+    { zone: 'Z1', name: 'Paseo / Calentamiento', pct: '50–60%', min: Math.round(restingHr + hrr * 0.50), max: Math.round(restingHr + hrr * 0.60), desc: 'Primeros 5 min en la elíptica' },
+    { zone: 'Z2', name: 'Elíptica + Podcast (Quema grasa)', pct: '60–70%', min: Math.round(restingHr + hrr * 0.60), max: Math.round(restingHr + hrr * 0.70), desc: 'Tu zona ideal: quemas grasa visceral sin ahogarte mientras escuchas podcast', highlight: true },
+    { zone: 'Z3', name: 'Aeróbico alegre', pct: '70–80%', min: Math.round(restingHr + hrr * 0.70), max: Math.round(restingHr + hrr * 0.80), desc: 'Mejora tu fondo si un día te apetece apretar 5 min' },
+    { zone: 'Z4', name: 'Intenso', pct: '80–90%', min: Math.round(restingHr + hrr * 0.80), max: Math.round(restingHr + hrr * 0.90), desc: 'No hace falta para tu objetivo actual' }
   ];
 
   return {
@@ -609,7 +538,6 @@ export function calculateRecompMetrics(profile, latestWeightKg = null, latestFat
     fatPct: Number(fatPct.toFixed(1)),
     fatMassKg: Number(fatMassKg.toFixed(1)),
     leanMassKg: Number(leanMassKg.toFixed(1)),
-    skeletalMuscleEstKg: Number(skeletalMuscleEstKg.toFixed(1)),
     bmr,
     tdee,
     targetCalories,
@@ -630,24 +558,4 @@ export function estimate1RM(weightKg, reps) {
   if (w <= 0 || r <= 0) return 0;
   if (r === 1) return Math.round(w);
   return Math.round(w * (1 + r / 30));
-}
-
-export function createStarterMeasurements() {
-  // Punto inicial del usuario (135 kg, 188 cm) con fecha de hoy
-  const today = new Date().toISOString().slice(0, 10);
-  return [
-    {
-      id: 'init-1',
-      date: today,
-      weightKg: 135.0,
-      bodyFatPct: 35.0,
-      muscleMassKg: 82.8,
-      boneMassKg: 4.9,
-      waterPct: 47.4,
-      visceralFat: 15,
-      impedance: null,
-      waistCm: null,
-      source: 'Inicial (editable)'
-    }
-  ];
 }

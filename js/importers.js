@@ -28,22 +28,18 @@ function splitCsvLine(line) {
 function normalizeDate(val) {
   if (!val) return null;
   const s = String(val).trim();
-  // Epoch milliseconds (Samsung Health usa day_time en ms frecuentemente)
   if (/^\d{12,14}$/.test(s)) {
     const d = new Date(Number(s));
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
   }
-  // Epoch seconds
   if (/^\d{10}$/.test(s)) {
     const d = new Date(Number(s) * 1000);
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
   }
-  // YYYY-MM-DD...
   const isoMatch = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (isoMatch) {
     return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
   }
-  // DD/MM/YYYY
   const esMatch = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
   if (esMatch) {
     return `${esMatch[3]}-${esMatch[2].padStart(2, '0')}-${esMatch[1].padStart(2, '0')}`;
@@ -57,7 +53,6 @@ function parseTable(text) {
 
   let headerIdx = 0;
   let metaLine = '';
-  // Los CSV oficiales de Samsung Health incluyen una fila 0 de metadatos tipo: com.samsung.shealth...,1,2
   const firstCols = splitCsvLine(rawLines[0]);
   if (
     firstCols[0].startsWith('com.samsung.') ||
@@ -87,16 +82,12 @@ function parseTable(text) {
 function findValue(row, candidates) {
   for (const key of candidates) {
     if (row[key] !== undefined && row[key] !== '') return row[key];
-    // búsqueda parcial por sufijo
     const matchKey = Object.keys(row).find((k) => k.endsWith('.' + key) || k === key);
     if (matchKey && row[matchKey] !== '') return row[matchKey];
   }
   return null;
 }
 
-/**
- * Parsea CSV exportados desde Samsung Health, Health Connect, Zepp Life u openScale
- */
 export function parseHealthCsvFile(fileName, text) {
   const lowerName = (fileName || '').toLowerCase();
   const { headers, rows, metaLine } = parseTable(text);
@@ -117,7 +108,6 @@ export function parseHealthCsvFile(fileName, text) {
 
   const hasCol = (name) => headers.some((h) => h === name || h.endsWith('.' + name) || h.includes(name));
 
-  // 1. Pasos / Actividad diaria (Samsung Health pedometer_day_summary / step_daily_trend / Health Connect)
   if (
     lowerName.includes('pedometer') ||
     lowerName.includes('step') ||
@@ -134,7 +124,6 @@ export function parseHealthCsvFile(fileName, text) {
       const calories = Math.round(Number(findValue(row, ['calorie', 'calories', 'active_calories']) || 0));
       const distanceM = Number(findValue(row, ['distance']) || 0);
       if (!date || steps <= 0) continue;
-      // Samsung Health puede tener varias filas por deviceuuid; conservamos la de mayor conteo consolidado del día
       const existing = byDate.get(date);
       if (!existing || steps > existing.steps) {
         byDate.set(date, {
@@ -147,11 +136,10 @@ export function parseHealthCsvFile(fileName, text) {
       }
     }
     result.dailyActivity = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-    result.summary = `Importados ${result.dailyActivity.length} días de pasos y actividad desde ${fileName}.`;
+    result.summary = `Importados ${result.dailyActivity.length} días de pasos desde ${fileName}.`;
     return result;
   }
 
-  // 2. Peso y Composición Corporal (Xiaomi Zepp Life / openScale / Samsung Health weight & body_composition)
   if (
     lowerName.includes('weight') ||
     lowerName.includes('body') ||
@@ -180,7 +168,6 @@ export function parseHealthCsvFile(fileName, text) {
 
       const bodyFatPct = fatRaw ? Number(String(fatRaw).replace(',', '.')) : null;
       let muscleMassKg = muscleRaw ? Number(String(muscleRaw).replace(',', '.')) : null;
-      // Si viene como porcentaje de músculo en vez de kg, convertirlo si es < 60 y existe peso
       if (muscleMassKg && lowerName.includes('rate') && muscleMassKg < 60) {
         muscleMassKg = Number(((weightKg * muscleMassKg) / 100).toFixed(1));
       }
@@ -203,7 +190,6 @@ export function parseHealthCsvFile(fileName, text) {
     return result;
   }
 
-  // 3. Ejercicios de Samsung Health (com.samsung.shealth.exercise)
   if (
     lowerName.includes('exercise') ||
     metaLower.includes('exercise') ||
@@ -222,7 +208,7 @@ export function parseHealthCsvFile(fileName, text) {
       result.watchWorkouts.push({
         id: `sh-ex-${date}-${calories}-${durationMin}`,
         date,
-        title: findValue(row, ['custom_title', 'exercise_type', 'title']) || 'Entrenamiento Galaxy Watch Ultra',
+        title: findValue(row, ['custom_title', 'exercise_type', 'title']) || 'Entreno Galaxy Watch Ultra',
         durationMin: durationMin || 45,
         calories,
         avgHr: avgHr || null,
@@ -234,13 +220,10 @@ export function parseHealthCsvFile(fileName, text) {
     return result;
   }
 
-  result.summary = `Formato no reconocido en ${fileName}. Usa archivos CSV de Samsung Health (pedometer, exercise, weight, body_composition) o Zepp Life.`;
+  result.summary = `Formato no reconocido en ${fileName}. Usa CSV de Samsung Health o Zepp Life.`;
   return result;
 }
 
-/**
- * Muestra realista para que el usuario pruebe la visualización de Samsung Health + Xiaomi Scale 2
- */
 export function getDemoSamsungAndScaleBundle() {
   const daysAgo = (n) => {
     const d = new Date();
@@ -250,23 +233,22 @@ export function getDemoSamsungAndScaleBundle() {
 
   return {
     dailyActivity: [
-      { date: daysAgo(6), steps: 7820, calories: 390, distanceKm: 5.9, source: 'Galaxy Watch Ultra (Demo)' },
-      { date: daysAgo(5), steps: 9410, calories: 510, distanceKm: 7.2, source: 'Galaxy Watch Ultra (Demo)' },
-      { date: daysAgo(4), steps: 8650, calories: 445, distanceKm: 6.5, source: 'Galaxy Watch Ultra (Demo)' },
-      { date: daysAgo(3), steps: 10240, calories: 590, distanceKm: 7.9, source: 'Galaxy Watch Ultra (Demo)' },
-      { date: daysAgo(2), steps: 6940, calories: 340, distanceKm: 5.2, source: 'Galaxy Watch Ultra (Demo)' },
-      { date: daysAgo(1), steps: 9120, calories: 495, distanceKm: 7.0, source: 'Galaxy Watch Ultra (Demo)' },
-      { date: daysAgo(0), steps: 8890, calories: 475, distanceKm: 6.8, source: 'Galaxy Watch Ultra (Demo)' }
+      { date: daysAgo(6), steps: 6820, calories: 340, distanceKm: 5.1, source: 'Galaxy Watch Ultra (Demo)' },
+      { date: daysAgo(5), steps: 8410, calories: 455, distanceKm: 6.4, source: 'Galaxy Watch Ultra (Demo)' },
+      { date: daysAgo(4), steps: 7650, calories: 405, distanceKm: 5.8, source: 'Galaxy Watch Ultra (Demo)' },
+      { date: daysAgo(3), steps: 9140, calories: 510, distanceKm: 7.0, source: 'Galaxy Watch Ultra (Demo)' },
+      { date: daysAgo(2), steps: 6440, calories: 320, distanceKm: 4.9, source: 'Galaxy Watch Ultra (Demo)' },
+      { date: daysAgo(1), steps: 8120, calories: 440, distanceKm: 6.2, source: 'Galaxy Watch Ultra (Demo)' },
+      { date: daysAgo(0), steps: 7890, calories: 425, distanceKm: 6.0, source: 'Galaxy Watch Ultra (Demo)' }
     ],
     watchWorkouts: [
-      { id: 'demo-gw-1', date: daysAgo(4), title: 'Entrenamiento de fuerza · Galaxy Watch Ultra', durationMin: 56, calories: 430, avgHr: 124, maxHr: 151, source: 'Galaxy Watch Ultra (Demo)' },
-      { id: 'demo-gw-2', date: daysAgo(2), title: 'Cinta inclinada Zona 2 · Galaxy Watch Ultra', durationMin: 35, calories: 385, avgHr: 132, maxHr: 140, source: 'Galaxy Watch Ultra (Demo)' }
+      { id: 'demo-gw-1', date: daysAgo(3), title: 'Elíptica + Máquinas · VivaGym L’Eliana', durationMin: 52, calories: 465, avgHr: 126, maxHr: 145, source: 'Galaxy Watch Ultra (Demo)' },
+      { id: 'demo-gw-2', date: daysAgo(1), title: 'Elíptica Zona 2 · Galaxy Watch Ultra', durationMin: 30, calories: 310, avgHr: 130, maxHr: 138, source: 'Galaxy Watch Ultra (Demo)' }
     ],
     measurements: [
-      { id: 'demo-sc-1', date: daysAgo(21), weightKg: 137.4, bodyFatPct: 36.2, muscleMassKg: 82.4, boneMassKg: 4.9, waterPct: 46.5, visceralFat: 16, impedance: 476, waistCm: 124, source: 'Xiaomi Scale 2 (Demo)' },
-      { id: 'demo-sc-2', date: daysAgo(14), weightKg: 136.5, bodyFatPct: 35.8, muscleMassKg: 82.5, boneMassKg: 4.9, waterPct: 46.8, visceralFat: 16, impedance: 472, waistCm: 123, source: 'Xiaomi Scale 2 (Demo)' },
-      { id: 'demo-sc-3', date: daysAgo(7), weightKg: 135.7, bodyFatPct: 35.4, muscleMassKg: 82.7, boneMassKg: 4.9, waterPct: 47.1, visceralFat: 15, impedance: 468, waistCm: 122, source: 'Xiaomi Scale 2 (Demo)' },
-      { id: 'demo-sc-4', date: daysAgo(0), weightKg: 135.0, bodyFatPct: 35.0, muscleMassKg: 82.9, boneMassKg: 4.9, waterPct: 47.4, visceralFat: 15, impedance: 464, waistCm: 121.5, source: 'Xiaomi Scale 2 (Demo)' }
+      { id: 'demo-sc-1', date: daysAgo(14), weightKg: 130.1, bodyFatPct: 37.9, muscleMassKg: 76.6, boneMassKg: 4.12, waterPct: 44.6, visceralFat: 17, source: 'Xiaomi Scale 2 (Demo)' },
+      { id: 'demo-sc-2', date: daysAgo(7), weightKg: 129.6, bodyFatPct: 37.6, muscleMassKg: 76.7, boneMassKg: 4.12, waterPct: 45.2, visceralFat: 16, source: 'Xiaomi Scale 2 (Demo)' },
+      { id: 'demo-sc-3', date: daysAgo(0), weightKg: 129.1, bodyFatPct: 37.3, muscleMassKg: 76.8, boneMassKg: 4.12, waterPct: 45.8, visceralFat: 16, source: 'Xiaomi Scale 2 (Demo)' }
     ]
   };
 }
