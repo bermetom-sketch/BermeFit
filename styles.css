@@ -506,7 +506,7 @@ button, input, select { font-family: inherit; font-size: inherit; }
 
 .exercise-grid {
   display: grid;
-  grid-template-columns: 205px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -518,7 +518,7 @@ button, input, select { font-family: inherit; font-size: inherit; }
   padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .exercise-anim-svg {
@@ -526,6 +526,192 @@ button, input, select { font-family: inherit; font-size: inherit; }
   height: auto;
   display: block;
   color: var(--text);
+}
+
+/* Reproductor realista tipo GIF (WebP 2 fases con crossfade a 60fps + modo 2 pasos) */
+.real-gif-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.real-gif-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 520 / 490;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #eceff1;
+}
+
+.gif-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gif-frame-2 {
+  opacity: 0;
+  animation: bfRealGifLoop 2.8s ease-in-out infinite;
+}
+
+.gif-mirror {
+  transform: scaleX(-1);
+}
+
+.gif-phase-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.gif-phase-1 {
+  background: rgba(20, 26, 23, 0.76);
+  color: #ffffff;
+  animation: bfPhaseOne 2.8s ease-in-out infinite;
+}
+
+.gif-phase-2 {
+  background: rgba(15, 122, 85, 0.92);
+  color: #ffffff;
+  opacity: 0;
+  animation: bfRealGifLoop 2.8s ease-in-out infinite;
+}
+
+@keyframes bfRealGifLoop {
+  0%, 38% { opacity: 0; }
+  48%, 88% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+
+@keyframes bfPhaseOne {
+  0%, 38% { opacity: 1; }
+  48%, 88% { opacity: 0; }
+  98%, 100% { opacity: 1; }
+}
+
+.real-gif-split {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.real-gif-wrap.split-mode .real-gif-stage { display: none; }
+.real-gif-wrap.split-mode .real-gif-split { display: grid; }
+
+.gif-split-item {
+  margin: 0;
+  background: #eceff1;
+  border-radius: 7px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.gif-split-item img {
+  width: 100%;
+  aspect-ratio: 520 / 490;
+  object-fit: cover;
+  display: block;
+}
+
+.gif-split-item figcaption {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 4px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.gif-mode-btn {
+  width: 100%;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gif-mode-btn:hover { background: var(--border); color: var(--text); }
+
+/* Coach automático de subida de peso + semáforo de esfuerzo */
+.weight-coach-banner {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.weight-coach-banner.up {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.weight-coach-banner.down {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.feeling-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.feeling-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.feeling-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.feeling-btn.active-easy {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.feeling-btn.active-just {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #ffffff;
+}
+
+.feeling-btn.active-hard {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
 }
 
 .exercise-top {

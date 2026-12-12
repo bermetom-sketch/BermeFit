@@ -1,5 +1,5 @@
-// BermeFit — Importadores reales de CSV para Samsung Health (Galaxy Watch Ultra)
-// y Zepp Life / Mi Fitness / openScale (Xiaomi Scale 2), más respaldo JSON completo.
+// BermeFit 2.1 — Importadores reales de CSV para Samsung Health (Galaxy Watch Ultra),
+// Health Connect -> Google Sheets (sincronización en 1 clic) y Zepp Life / Xiaomi Scale 2.
 
 function splitCsvLine(line) {
   const result = [];
@@ -63,7 +63,10 @@ function parseTable(text) {
   }
 
   const headers = splitCsvLine(rawLines[headerIdx]).map((h) =>
-    h.toLowerCase().replace(/^com\.samsung\.(s?health|health)\.[a-z0-9_]+\./, '').trim()
+    h.toLowerCase()
+      .replace(/^com\.samsung\.(s?health|health)\.[a-z0-9_]+\./, '')
+      .replace(/\s+/g, '_')
+      .trim()
   );
 
   const rows = [];
@@ -88,6 +91,9 @@ function findValue(row, candidates) {
   return null;
 }
 
+/**
+ * Parsea CSV de Samsung Health, Health Connect / Health Data Export (Google Sheets) y Zepp Life
+ */
 export function parseHealthCsvFile(fileName, text) {
   const lowerName = (fileName || '').toLowerCase();
   const { headers, rows, metaLine } = parseTable(text);
@@ -102,27 +108,30 @@ export function parseHealthCsvFile(fileName, text) {
   };
 
   if (!rows.length) {
-    result.summary = 'El archivo CSV no contiene filas válidas.';
+    result.summary = 'El CSV no contiene filas válidas.';
     return result;
   }
 
   const hasCol = (name) => headers.some((h) => h === name || h.endsWith('.' + name) || h.includes(name));
+  const summaryParts = [];
 
+  // 1. Pasos / Actividad (soporta tablas mixtas de Health Connect / Google Sheets también)
   if (
     lowerName.includes('pedometer') ||
     lowerName.includes('step') ||
     metaLower.includes('pedometer') ||
     metaLower.includes('step_daily') ||
     hasCol('step_count') ||
-    hasCol('steps')
+    hasCol('steps') ||
+    hasCol('pasos')
   ) {
     result.type = 'activity';
     const byDate = new Map();
     for (const row of rows) {
-      const date = normalizeDate(findValue(row, ['day_time', 'date', 'start_time', 'create_time', 'update_time', 'time']));
-      const steps = Number(findValue(row, ['step_count', 'steps', 'count']) || 0);
-      const calories = Math.round(Number(findValue(row, ['calorie', 'calories', 'active_calories']) || 0));
-      const distanceM = Number(findValue(row, ['distance']) || 0);
+      const date = normalizeDate(findValue(row, ['day_time', 'date', 'fecha', 'start_time', 'create_time', 'update_time', 'time']));
+      const steps = Number(String(findValue(row, ['step_count', 'steps', 'pasos', 'count']) || 0).replace(',', '.'));
+      const calories = Math.round(Number(String(findValue(row, ['calorie', 'calories', 'active_calories', 'calorias']) || 0).replace(',', '.')));
+      const distanceM = Number(String(findValue(row, ['distance', 'distancia']) || 0).replace(',', '.'));
       if (!date || steps <= 0) continue;
       const existing = byDate.get(date);
       if (!existing || steps > existing.steps) {
@@ -131,15 +140,15 @@ export function parseHealthCsvFile(fileName, text) {
           steps: Math.round(steps),
           calories,
           distanceKm: Number((distanceM > 100 ? distanceM / 1000 : distanceM).toFixed(2)),
-          source: 'Samsung Health'
+          source: lowerName.includes('sheet') ? 'Galaxy Watch Ultra (Sheets)' : 'Samsung Health'
         });
       }
     }
     result.dailyActivity = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-    result.summary = `Importados ${result.dailyActivity.length} días de pasos desde ${fileName}.`;
-    return result;
+    if (result.dailyActivity.length) summaryParts.push(`${result.dailyActivity.length} días de pasos`);
   }
 
+  // 2. Peso y Composición Corporal
   if (
     lowerName.includes('weight') ||
     lowerName.includes('body') ||
@@ -150,9 +159,9 @@ export function parseHealthCsvFile(fileName, text) {
     hasCol('weight') ||
     hasCol('peso')
   ) {
-    result.type = 'measurements';
-    const source = lowerName.includes('samsung') || metaLower.includes('samsung')
-      ? 'Galaxy Watch Ultra / Samsung Health'
+    if (result.type === 'unknown') result.type = 'measurements';
+    const source = lowerName.includes('samsung') || metaLower.includes('samsung') || lowerName.includes('sheet')
+      ? 'Galaxy Watch Ultra / Health Connect'
       : 'Xiaomi Scale 2 (CSV)';
 
     for (const row of rows) {
@@ -182,33 +191,33 @@ export function parseHealthCsvFile(fileName, text) {
         waterPct: waterRaw ? Number(Number(String(waterRaw).replace(',', '.')).toFixed(1)) : null,
         visceralFat: visceralRaw ? Math.round(Number(String(visceralRaw).replace(',', '.'))) : null,
         impedance: null,
-        waistCm: null,
         source
       });
     }
-    result.summary = `Importados ${result.measurements.length} registros corporales desde ${fileName}.`;
-    return result;
+    if (result.measurements.length) summaryParts.push(`${result.measurements.length} pesajes`);
   }
 
+  // 3. Ejercicios del Galaxy Watch Ultra
   if (
     lowerName.includes('exercise') ||
     metaLower.includes('exercise') ||
     hasCol('exercise_type') ||
-    hasCol('mean_heart_rate')
+    hasCol('mean_heart_rate') ||
+    hasCol('workout')
   ) {
-    result.type = 'watchWorkouts';
+    if (result.type === 'unknown') result.type = 'watchWorkouts';
     for (const row of rows) {
-      const date = normalizeDate(findValue(row, ['start_time', 'create_time', 'date']));
+      const date = normalizeDate(findValue(row, ['start_time', 'create_time', 'date', 'fecha']));
       if (!date) continue;
-      const durMs = Number(findValue(row, ['duration', 'active_time']) || 0);
+      const durMs = Number(findValue(row, ['duration', 'active_time', 'duracion']) || 0);
       const durationMin = durMs > 1000 ? Math.round(durMs / 60000) : Math.round(durMs);
-      const calories = Math.round(Number(findValue(row, ['calorie', 'calories']) || 0));
-      const avgHr = Math.round(Number(findValue(row, ['mean_heart_rate', 'heart_rate']) || 0));
+      const calories = Math.round(Number(findValue(row, ['calorie', 'calories', 'calorias']) || 0));
+      const avgHr = Math.round(Number(findValue(row, ['mean_heart_rate', 'avg_heart_rate', 'heart_rate']) || 0));
       const maxHr = Math.round(Number(findValue(row, ['max_heart_rate']) || 0));
       result.watchWorkouts.push({
         id: `sh-ex-${date}-${calories}-${durationMin}`,
         date,
-        title: findValue(row, ['custom_title', 'exercise_type', 'title']) || 'Entreno Galaxy Watch Ultra',
+        title: findValue(row, ['custom_title', 'exercise_type', 'workout', 'title']) || 'Entreno Galaxy Watch Ultra',
         durationMin: durationMin || 45,
         calories,
         avgHr: avgHr || null,
@@ -216,12 +225,46 @@ export function parseHealthCsvFile(fileName, text) {
         source: 'Galaxy Watch Ultra'
       });
     }
-    result.summary = `Importados ${result.watchWorkouts.length} entrenamientos de reloj desde ${fileName}.`;
-    return result;
+    if (result.watchWorkouts.length) summaryParts.push(`${result.watchWorkouts.length} entrenamientos`);
   }
 
-  result.summary = `Formato no reconocido en ${fileName}. Usa CSV de Samsung Health o Zepp Life.`;
+  result.summary = summaryParts.length
+    ? `Sincronizados ${summaryParts.join(', ')} desde ${fileName}.`
+    : `No se reconocieron columnas estándar en ${fileName}.`;
   return result;
+}
+
+/**
+ * Convierte cualquier enlace estándar de Google Sheets en URL de descarga CSV directa
+ */
+export function normalizeGoogleSheetsCsvUrl(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!url) return '';
+  if (url.includes('output=csv') || url.includes('format=csv')) return url;
+  const match = url.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if (match) {
+    const gidMatch = url.match(/gid=(\d+)/);
+    const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+    return `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv${gidParam}`;
+  }
+  return url;
+}
+
+/**
+ * Sincroniza en 1 clic desde un Google Sheet publicado (alimentado por Health Connect / Health Data Export)
+ */
+export async function syncGalaxyWatchFromSheetUrl(rawUrl) {
+  const csvUrl = normalizeGoogleSheetsCsvUrl(rawUrl);
+  if (!csvUrl) throw new Error('Pega primero el enlace CSV de tu Google Sheet de Health Connect.');
+  const resp = await fetch(csvUrl, { cache: 'no-store' });
+  if (!resp.ok) {
+    throw new Error(`No se pudo leer el enlace (HTTP ${resp.status}). Verifica que esté publicado como CSV en Google Sheets.`);
+  }
+  const text = await resp.text();
+  if (text.trim().startsWith('<!DOCTYPE html') || text.trim().startsWith('<html')) {
+    throw new Error('Google devolvió una página de acceso. En el Sheet usa: Archivo → Compartir → Publicar en la web → CSV.');
+  }
+  return parseHealthCsvFile('google-sheets-health-connect.csv', text);
 }
 
 export function getDemoSamsungAndScaleBundle() {

@@ -31,6 +31,7 @@ import {
 
 import {
   parseHealthCsvFile,
+  syncGalaxyWatchFromSheetUrl,
   getDemoSamsungAndScaleBundle
 } from './importers.js';
 
@@ -64,6 +65,7 @@ function loadState() {
         dailyActivity: Array.isArray(parsed.dailyActivity) ? parsed.dailyActivity : [],
         dailyLogs: parsed.dailyLogs || {},
         exerciseSwaps: parsed.exerciseSwaps || {},
+        watchSheetUrl: parsed.watchSheetUrl || '',
         gamification: {
           xp: parsed.gamification?.xp ?? 150,
           badges: Array.isArray(parsed.gamification?.badges)
@@ -87,6 +89,7 @@ function loadState() {
     dailyActivity: [],
     dailyLogs: {},
     exerciseSwaps: {},
+    watchSheetUrl: '',
     gamification: {
       xp: 150, // Reconocimiento inicial por su 1.er año de constancia
       badges: ['veteran_year1', 'muscle_guardian'],
@@ -194,6 +197,52 @@ function getLastExerciseLog(exerciseId) {
   return null;
 }
 
+function buildWeightCoach(prev, item) {
+  const stepKg = item.id === 'leg_press' ? 5 : 2.5;
+  const maxRepMatch = String(item.repRange || '12').match(/(\d+)\s*$/);
+  const topRep = maxRepMatch ? parseInt(maxRepMatch[1], 10) : 12;
+  const isWeighted = (item.defaultWeight || 0) > 0;
+
+  if (!prev || !prev.sets?.length) {
+    return {
+      status: 'first',
+      suggestedWeight: item.defaultWeight,
+      banner: isWeighted
+        ? `🎯 Primera vez en BermeFit: prueba con ${item.defaultWeight} kg. Si al acabar las ${item.sets} series notas que podías hacer 3+ más, marca 🟢 Fácil abajo.`
+        : '🎯 Empieza suave cuidando la postura y la respiración.'
+    };
+  }
+
+  const prevWeight = Number(prev.sets[0]?.weight ?? item.defaultWeight) || 0;
+  const allHitTop = prev.sets.length >= item.sets && prev.sets.every((s) => Number(s.reps) >= topRep);
+
+  if (prev.feeling === 'hard' && isWeighted && prevWeight > stepKg) {
+    const lower = Number(Math.max(5, prevWeight - stepKg).toFixed(1));
+    return {
+      status: 'down',
+      suggestedWeight: lower,
+      banner: `⬇️ Baja a ${lower} kg hoy: la última vez la marcaste como muy dura. Prioriza control y cero molestias.`
+    };
+  }
+
+  if ((prev.feeling === 'easy' || allHitTop) && isWeighted) {
+    const nextW = Number((prevWeight + stepKg).toFixed(1));
+    return {
+      status: 'up',
+      suggestedWeight: nextW,
+      banner: `⬆️ ¡Hoy toca subir a ${nextW} kg (+${stepKg} kg)! Truco Matrix: usa la ruleta/pasador superior de +2,3 kg para subir suave sin saltar una placa entera.`
+    };
+  }
+
+  return {
+    status: 'keep',
+    suggestedWeight: prevWeight,
+    banner: isWeighted
+      ? `🎯 Mantén ${prevWeight} kg hoy e intenta acercarte a ${item.sets} × ${topRep} cómodas antes de subir.`
+      : `🎯 Mantén el ritmo y busca completar ${item.sets} × ${item.repRange} controladas.`
+  };
+}
+
 function initSessionForDay(dayId) {
   const day = getDayById(dayId);
   activeSession = {
@@ -207,12 +256,15 @@ function initSessionForDay(dayId) {
       const guide = GUIDE_BY_ID[item.id] || {};
       const swappedName = state.exerciseSwaps[`${day.id}:${item.id}`];
       const prev = getLastExerciseLog(item.id);
+      const coach = buildWeightCoach(prev, item);
       const sets = [];
       for (let i = 0; i < item.sets; i++) {
         const ps = prev?.sets?.[i];
         sets.push({
-          weight: ps ? ps.weight : item.defaultWeight,
-          reps: ps ? ps.reps : (parseInt(item.repRange, 10) || 12),
+          weight: coach.suggestedWeight,
+          reps: coach.status === 'up'
+            ? (parseInt(item.repRange, 10) || 10)
+            : (ps ? ps.reps : (parseInt(item.repRange, 10) || 12)),
           done: false
         });
       }
@@ -228,10 +280,12 @@ function initSessionForDay(dayId) {
         cue: guide.cue || '',
         animKey: guide.animKey || item.id,
         youtubeQuery: guide.youtubeQuery || `${guide.matrixName || item.id} how to use`,
+        coach,
+        feeling: 'just',
         prevMaxWeight: prev ? Math.max(...prev.sets.map((s) => Number(s.weight) || 0), 0) : 0,
         prevSummary: prev
-          ? `Última vez: ${prev.sets[0]?.weight ?? 0} kg × ${prev.sets.map((s) => s.reps).join('/')}`
-          : 'Empieza con un peso cómodo donde controles bien el movimiento',
+          ? `Última vez: ${prev.sets[0]?.weight ?? 0} kg × ${prev.sets.map((s) => s.reps).join('/')}${prev.feeling === 'easy' ? ' (🟢 Fácil)' : prev.feeling === 'hard' ? ' (🔴 Duro)' : ' (🟡 Justo)'}`
+          : 'Sin registro previo todavía',
         sets
       };
     })
@@ -475,6 +529,10 @@ function renderWorkoutBlocks() {
 
                 <p class="exercise-benefit"><strong>Para tu día a día:</strong> ${ex.functionalBenefit}</p>
 
+                <div class="weight-coach-banner ${ex.coach?.status || ''}">
+                  ${ex.coach?.banner || ''}
+                </div>
+
                 <details class="guide-accordion" style="margin-bottom:10px;">
                   <summary>Cómo ajustar esta máquina en 10 segundos</summary>
                   <ol>
@@ -496,7 +554,7 @@ function renderWorkoutBlocks() {
                       ${ex.sets.map((s, sIdx) => `
                         <tr class="${s.done ? 'set-done' : ''}">
                           <td class="tabular" style="font-weight:600;">#${sIdx + 1}</td>
-                          <td><input class="set-input tabular" type="number" step="1" min="0" value="${s.weight}" data-field="weight" data-ex="${exIdx}" data-set="${sIdx}" aria-label="Peso" /></td>
+                          <td><input class="set-input tabular" type="number" step="0.5" min="0" value="${s.weight}" data-field="weight" data-ex="${exIdx}" data-set="${sIdx}" aria-label="Peso" /></td>
                           <td><input class="set-input tabular" type="number" min="1" max="120" value="${s.reps}" data-field="reps" data-ex="${exIdx}" data-set="${sIdx}" aria-label="Repeticiones" /></td>
                           <td>
                             <button class="set-check-btn ${s.done ? 'done' : ''}" data-toggle-set="${exIdx}:${sIdx}" title="Marcar serie completada">✓</button>
@@ -507,7 +565,14 @@ function renderWorkoutBlocks() {
                   </table>
                 </div>
 
-                <div style="margin-top:8px;font-size:0.79rem;color:var(--text-muted);">${ex.prevSummary}</div>
+                <div class="feeling-row">
+                  <span class="feeling-label">¿Cómo notaste el peso hoy?</span>
+                  <button type="button" class="feeling-btn ${ex.feeling === 'easy' ? 'active-easy' : ''}" data-set-feeling="${exIdx}:easy">🟢 Fácil (subir prox.)</button>
+                  <button type="button" class="feeling-btn ${ex.feeling === 'just' ? 'active-just' : ''}" data-set-feeling="${exIdx}:just">🟡 Justo</button>
+                  <button type="button" class="feeling-btn ${ex.feeling === 'hard' ? 'active-hard' : ''}" data-set-feeling="${exIdx}:hard">🔴 Duro (bajar)</button>
+                </div>
+
+                <div style="margin-top:6px;font-size:0.78rem;color:var(--text-muted);">${ex.prevSummary}</div>
               </div>
             </div>
           </article>
@@ -831,10 +896,21 @@ function setupEvents() {
     renderHoy();
   });
 
-  // Agua rápida (Hoy y Progreso/Nutrición)
+  // Agua rápida + alternar GIF animado / 2 pasos lado a lado
   document.addEventListener('click', (e) => {
     const wBtn = e.target.closest('[data-quick-water]');
-    if (wBtn) addWater(Number(wBtn.dataset.quickWater) || 0.25);
+    if (wBtn) {
+      addWater(Number(wBtn.dataset.quickWater) || 0.25);
+      return;
+    }
+    const gifBtn = e.target.closest('[data-toggle-gif-mode]');
+    if (gifBtn) {
+      const wrap = gifBtn.closest('[data-gif-wrap]');
+      if (wrap) {
+        const isSplit = wrap.classList.toggle('split-mode');
+        gifBtn.textContent = isSplit ? '▶ Ver animado' : 'Ver 2 pasos';
+      }
+    }
   });
 
   document.getElementById('hoy-protein-presets').addEventListener('click', (e) => {
@@ -912,6 +988,15 @@ function setupEvents() {
       if (activeSession.ellipticalDone) showToast('¡Elíptica + podcast marcada! +60 XP listos al guardar.');
       return;
     }
+    const feelBtn = e.target.closest('[data-set-feeling]');
+    if (feelBtn) {
+      const [ei, feeling] = feelBtn.dataset.setFeeling.split(':');
+      activeSession.exercises[Number(ei)].feeling = feeling;
+      renderWorkoutBlocks();
+      if (feeling === 'easy') showToast('Apuntado 🟢 Fácil: la próxima vez BermeFit te propondrá subir peso.');
+      else if (feeling === 'hard') showToast('Apuntado 🔴 Duro: la próxima vez ajustaremos un poco más cómodo.');
+      return;
+    }
     const chk = e.target.closest('[data-toggle-set]');
     if (chk) {
       const [ei, si] = chk.dataset.toggleSet.split(':').map(Number);
@@ -981,7 +1066,7 @@ function setupEvents() {
       hadProgressUp,
       xpEarned,
       exercises: activeSession.exercises
-        .map((ex) => ({ id: ex.id, name: ex.matrixName, sets: ex.sets.filter((s) => s.done) }))
+        .map((ex) => ({ id: ex.id, name: ex.matrixName, feeling: ex.feeling || 'just', sets: ex.sets.filter((s) => s.done) }))
         .filter((ex) => ex.sets.length > 0)
     });
 
@@ -1152,6 +1237,31 @@ function setupEvents() {
   });
 
   const watchSt = document.getElementById('watch-status');
+  const sheetInput = document.getElementById('watch-sheet-url');
+  if (sheetInput && state.watchSheetUrl) {
+    sheetInput.value = state.watchSheetUrl;
+  }
+  document.getElementById('btn-sync-watch-sheet').addEventListener('click', async () => {
+    const rawUrl = (sheetInput?.value || '').trim();
+    if (!rawUrl) {
+      watchSt.textContent = 'Pega primero el enlace CSV publicado de tu Google Sheet de Health Connect.';
+      return;
+    }
+    state.watchSheetUrl = rawUrl;
+    saveState();
+    watchSt.textContent = 'Sincronizando datos de tu Galaxy Watch Ultra desde Google Sheets...';
+    try {
+      const parsed = await syncGalaxyWatchFromSheetUrl(rawUrl);
+      mergeImportedData(parsed);
+      watchSt.textContent = parsed.summary;
+      showToast(parsed.summary);
+      if (currentView === 'progreso') renderProgreso();
+    } catch (err) {
+      watchSt.textContent = err.message || 'Error al sincronizar el Google Sheet.';
+      showToast('Revisa que el Google Sheet esté publicado en la web como CSV.');
+    }
+  });
+
   document.getElementById('btn-hr-connect').addEventListener('click', async () => {
     try {
       if (activeHrConn) activeHrConn.disconnect();

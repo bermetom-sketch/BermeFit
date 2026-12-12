@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bermefit-v2';
+const CACHE_NAME = 'bermefit-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,37 @@ const ASSETS = [
   './js/ble-devices.js',
   './js/importers.js',
   './js/charts.js',
-  './js/app.js'
+  './js/app.js',
+  './assets/exercises/ab_crunch_1.webp',
+  './assets/exercises/ab_crunch_2.webp',
+  './assets/exercises/biceps_curl_1.webp',
+  './assets/exercises/biceps_curl_2.webp',
+  './assets/exercises/chest_press_1.webp',
+  './assets/exercises/chest_press_2.webp',
+  './assets/exercises/farmers_walk_1.webp',
+  './assets/exercises/farmers_walk_2.webp',
+  './assets/exercises/glute_bridge_1.webp',
+  './assets/exercises/glute_bridge_2.webp',
+  './assets/exercises/goblet_box_squat_1.webp',
+  './assets/exercises/goblet_box_squat_2.webp',
+  './assets/exercises/hip_abduction_1.webp',
+  './assets/exercises/hip_abduction_2.webp',
+  './assets/exercises/lat_pulldown_1.webp',
+  './assets/exercises/lat_pulldown_2.webp',
+  './assets/exercises/leg_extension_1.webp',
+  './assets/exercises/leg_extension_2.webp',
+  './assets/exercises/leg_press_1.webp',
+  './assets/exercises/leg_press_2.webp',
+  './assets/exercises/pec_fly_1.webp',
+  './assets/exercises/pec_fly_2.webp',
+  './assets/exercises/seated_leg_curl_1.webp',
+  './assets/exercises/seated_leg_curl_2.webp',
+  './assets/exercises/seated_row_1.webp',
+  './assets/exercises/seated_row_2.webp',
+  './assets/exercises/shoulder_press_1.webp',
+  './assets/exercises/shoulder_press_2.webp',
+  './assets/exercises/triceps_press_1.webp',
+  './assets/exercises/triceps_press_2.webp'
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,6 +61,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)
