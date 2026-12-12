@@ -4,7 +4,9 @@
 export const PHOTO_EXERCISES = new Set([
   'ab_crunch',
   'biceps_curl',
+  'bird_dog',
   'chest_press',
+  'elliptical',
   'farmers_walk',
   'glute_bridge',
   'goblet_box_squat',
@@ -85,22 +87,25 @@ export function getExerciseAnimationSVG(key, label = '') {
   const src1 = `./assets/exercises/${key}_1.webp`;
   const src2 = `./assets/exercises/${key}_2.webp`;
   const isMirroredWalk = key === 'farmers_walk';
+  const step1Label = key === 'elliptical' ? '1 · Zancada A' : '1 · Inicio';
+  const step2Label = key === 'elliptical' ? '2 · Zancada B' : '2 · Movimiento';
+  const split2Label = key === 'elliptical' ? '2 · Zancada B' : '2 · Final';
   return `
     <div class="real-gif-wrap" data-gif-wrap>
       <div class="real-gif-stage">
-        <img src="${src1}" alt="${label} — Posición inicial" class="gif-frame gif-frame-1" loading="lazy" />
-        <img src="${src2}" alt="${label} — Movimiento" class="gif-frame gif-frame-2 ${isMirroredWalk ? 'gif-mirror' : ''}" loading="lazy" />
-        <span class="gif-phase-badge gif-phase-1">1 · Inicio</span>
-        <span class="gif-phase-badge gif-phase-2">2 · Movimiento</span>
+        <img src="${src1}" alt="${label} — ${step1Label}" class="gif-frame gif-frame-1" decoding="async" />
+        <img src="${src2}" alt="${label} — ${step2Label}" class="gif-frame gif-frame-2 ${isMirroredWalk ? 'gif-mirror' : ''}" decoding="async" />
+        <span class="gif-phase-badge gif-phase-1">${step1Label}</span>
+        <span class="gif-phase-badge gif-phase-2">${step2Label}</span>
       </div>
       <div class="real-gif-split">
         <figure class="gif-split-item">
-          <img src="${src1}" alt="${label} inicio" loading="lazy" />
-          <figcaption>1 · Inicio</figcaption>
+          <img src="${src1}" alt="${label} inicio" decoding="async" />
+          <figcaption>${step1Label}</figcaption>
         </figure>
         <figure class="gif-split-item">
-          <img src="${src2}" alt="${label} movimiento" class="${isMirroredWalk ? 'gif-mirror' : ''}" loading="lazy" />
-          <figcaption>2 · Final</figcaption>
+          <img src="${src2}" alt="${label} movimiento" class="${isMirroredWalk ? 'gif-mirror' : ''}" decoding="async" />
+          <figcaption>${split2Label}</figcaption>
         </figure>
       </div>
       <button type="button" class="gif-mode-btn" data-toggle-gif-mode>Ver 2 pasos</button>
