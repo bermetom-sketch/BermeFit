@@ -177,7 +177,7 @@ export function renderActivityChart(canvas, dailyActivity, goalSteps = 8500) {
 
   const items = [...(dailyActivity || [])]
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-10);
+    .slice(-14);
 
   if (items.length === 0) {
     ctx.fillStyle = colors.muted;

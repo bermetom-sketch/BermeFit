@@ -25,16 +25,128 @@ function splitCsvLine(line) {
   return result;
 }
 
-function normalizeDate(val) {
+// Mapa oficial de códigos predefinidos de Samsung Health (exercise_type -> nombre legible en español)
+export const SAMSUNG_EXERCISE_TYPE_NAMES = {
+  0: 'Otro entrenamiento',
+  1001: 'Caminata',
+  1002: 'Carrera',
+  1003: 'Caminata rápida',
+  1004: 'Trote',
+  2001: 'Béisbol',
+  3001: 'Baloncesto',
+  4001: 'Fútbol',
+  6002: 'Tenis',
+  6003: 'Bádminton',
+  6004: 'Tenis de mesa',
+  6006: 'Pádel / Squash',
+  7001: 'Golf',
+  9002: 'Pilates',
+  9003: 'Yoga',
+  9004: 'Estiramientos',
+  10001: 'Aeróbic',
+  10002: 'Calistenia',
+  10004: 'Flexiones',
+  10005: 'Dominadas',
+  10006: 'Abdominales',
+  10007: 'Entrenamiento en circuito',
+  10008: 'Escaladores',
+  10009: 'Jumping Jacks',
+  10010: 'Burpees',
+  10011: 'Press de banca',
+  10012: 'Sentadillas',
+  10013: 'Zancadas',
+  10014: 'Prensa de piernas',
+  10015: 'Extensión de piernas',
+  10016: 'Curl femoral',
+  10017: 'Press de hombros',
+  10018: 'Remo con mancuernas',
+  10019: 'Jalón al pecho',
+  10020: 'Peso muerto',
+  10021: 'Elevaciones frontales',
+  10022: 'Elevaciones laterales',
+  10023: 'Crunch abdominal',
+  10024: 'Elevación de piernas',
+  10025: 'Plancha',
+  10026: 'Curl de bíceps',
+  11007: 'Ciclismo',
+  13001: 'Senderismo',
+  13004: 'Bici de montaña',
+  14001: 'Natación',
+  14002: 'Aquagym',
+  15001: 'Step / Escalera',
+  15002: 'Máquina de pesas',
+  15003: 'Bici estática',
+  15004: 'Remo indoor',
+  15005: 'Cinta de correr',
+  15006: 'Elíptica'
+};
+
+// Códigos de Samsung Health que representan sesiones de gimnasio / entrenamiento estructurado
+const GYM_EXERCISE_CODES = new Set([
+  10001, 10002, 10004, 10005, 10006, 10007, 10008, 10009, 10010,
+  10011, 10012, 10013, 10014, 10015, 10016, 10017, 10018, 10019,
+  10020, 10021, 10022, 10023, 10024, 10025, 10026,
+  15001, 15002, 15003, 15004, 15005, 15006
+]);
+
+export function resolveSamsungExerciseTitle(rawTitle, rawTypeCode) {
+  const cleanTitle = String(rawTitle || '').trim();
+  const codeStr = String(rawTypeCode ?? '').trim();
+  const codeNum = /^\d+$/.test(codeStr) ? Number(codeStr) : (/^\d+$/.test(cleanTitle) ? Number(cleanTitle) : null);
+
+  if (cleanTitle && !/^\d+$/.test(cleanTitle)) {
+    return {
+      title: cleanTitle,
+      exerciseCode: codeNum,
+      isGymSession: codeNum !== null ? GYM_EXERCISE_CODES.has(codeNum) : /circuito|circuit|gym|vivagym|fuerza|strength|elipt|elípt|pesas|weight|machine/i.test(cleanTitle)
+    };
+  }
+  if (codeNum !== null) {
+    const mapped = SAMSUNG_EXERCISE_TYPE_NAMES[codeNum] || `Entreno Samsung (${codeNum})`;
+    return {
+      title: mapped,
+      exerciseCode: codeNum,
+      isGymSession: GYM_EXERCISE_CODES.has(codeNum)
+    };
+  }
+  return { title: 'Entreno Galaxy Watch Ultra', exerciseCode: null, isGymSession: false };
+}
+
+function parseUtcOffsetMinutes(offsetStr) {
+  if (!offsetStr) return null;
+  const m = String(offsetStr).trim().match(/([+-])(\d{2}):?(\d{2})/);
+  if (!m) return null;
+  const sign = m[1] === '-' ? -1 : 1;
+  return sign * (Number(m[2]) * 60 + Number(m[3]));
+}
+
+function normalizeDate(val, timeOffset = null) {
   if (!val) return null;
   const s = String(val).trim();
+  const offsetMin = parseUtcOffsetMinutes(timeOffset);
+
   if (/^\d{12,14}$/.test(s)) {
-    const d = new Date(Number(s));
+    const ms = Number(s) + (offsetMin ? offsetMin * 60000 : 0);
+    const d = new Date(ms);
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
   }
   if (/^\d{10}$/.test(s)) {
-    const d = new Date(Number(s) * 1000);
+    const ms = Number(s) * 1000 + (offsetMin ? offsetMin * 60000 : 0);
+    const d = new Date(ms);
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  }
+  const isoTimeMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (isoTimeMatch && offsetMin !== null) {
+    const utcMs = Date.UTC(
+      Number(isoTimeMatch[1]),
+      Number(isoTimeMatch[2]) - 1,
+      Number(isoTimeMatch[3]),
+      Number(isoTimeMatch[4]),
+      Number(isoTimeMatch[5]),
+      Number(isoTimeMatch[6] || 0)
+    );
+    const localD = new Date(utcMs + offsetMin * 60000);
+    if (!Number.isNaN(localD.getTime())) return localD.toISOString().slice(0, 10);
   }
   const isoMatch = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (isoMatch) {
@@ -112,6 +224,15 @@ function findValue(row, candidates) {
   return null;
 }
 
+function findValueWithKey(row, candidates) {
+  for (const key of candidates) {
+    if (row[key] !== undefined && row[key] !== '') return { key, value: row[key] };
+    const matchKey = Object.keys(row).find((k) => k.endsWith('.' + key) || k === key);
+    if (matchKey && row[matchKey] !== '') return { key: matchKey, value: row[matchKey] };
+  }
+  return { key: null, value: null };
+}
+
 /**
  * Parsea CSV de Samsung Health, Health Connect / Health Data Export (Google Sheets) y Zepp Life
  */
@@ -136,13 +257,14 @@ export function parseHealthCsvFile(fileName, text) {
   const hasCol = (name) => headers.some((h) => h === name || h.endsWith('.' + name) || h.includes(name));
   const summaryParts = [];
 
-  // 1. Pasos / Actividad (soporta tablas multi-fuente de Health Connect / Health Data Export)
+  // 1. Pasos / Actividad (soporta Samsung Health nativo con source_type=-2 y tablas multi-fuente de Health Data Export)
   if (
     lowerName.includes('pedometer') ||
     lowerName.includes('step') ||
     lowerName.includes('activity') ||
     metaLower.includes('pedometer') ||
     metaLower.includes('step_daily') ||
+    metaLower.includes('activity.day_summary') ||
     hasCol('step_count') ||
     hasCol('steps') ||
     hasCol('pasos')
@@ -150,7 +272,14 @@ export function parseHealthCsvFile(fileName, text) {
     result.type = 'activity';
     const byDate = new Map();
     for (const row of rows) {
-      const date = normalizeDate(findValue(row, ['day_time', 'date', 'fecha', 'start_time', 'start_date_time', 'create_time', 'update_time', 'time']));
+      // En Samsung Health, day_time ya viene en medianoche local del día; no aplicar offset a day_time
+      const dayTimeRaw = findValue(row, ['day_time', 'date', 'fecha']);
+      const date = dayTimeRaw
+        ? normalizeDate(dayTimeRaw)
+        : normalizeDate(
+            findValue(row, ['start_time', 'start_date_time', 'create_time', 'update_time', 'time']),
+            findValue(row, ['time_offset'])
+          );
       if (!date) continue;
 
       const stepsNum = parseLocaleNumber(findValue(row, ['step_count', 'steps', 'pasos', 'count']));
@@ -168,8 +297,13 @@ export function parseHealthCsvFile(fileName, text) {
 
       if (steps <= 0 && calories <= 0 && distanceKm <= 0) continue;
 
-      const rowSrc = String(findValue(row, ['source', 'sources', 'data_origin']) || '').toLowerCase();
-      const isWatch = rowSrc.includes('shealth') || rowSrc.includes('samsung');
+      const rowSrc = String(findValue(row, ['source', 'sources', 'data_origin', 'source_pkg_name']) || '').toLowerCase();
+      const sourceType = String(findValue(row, ['source_type']) ?? '').trim();
+      const isSamsungMerged = sourceType === '-2';
+      const isWatch = rowSrc.includes('shealth') || rowSrc.includes('samsung') || sourceType === '109' || sourceType === '105';
+      const sourceLabel = lowerName.includes('sheet')
+        ? 'Galaxy Watch Ultra (Sheets)'
+        : (isSamsungMerged || isWatch ? 'Samsung Health (Watch Ultra)' : 'Samsung Health');
 
       const existing = byDate.get(date);
       if (!existing) {
@@ -178,18 +312,27 @@ export function parseHealthCsvFile(fileName, text) {
           steps,
           calories,
           distanceKm,
-          source: isWatch || lowerName.includes('sheet') ? 'Galaxy Watch Ultra (Sheets)' : 'Samsung Health'
+          source: sourceLabel,
+          _merged: isSamsungMerged
         });
-      } else {
+      } else if (isSamsungMerged) {
+        // Priorizar siempre el total oficial fusionado de Samsung Health (source_type = -2)
+        existing.steps = steps;
+        existing.calories = calories;
+        existing.distanceKm = distanceKm;
+        existing.source = sourceLabel;
+        existing._merged = true;
+      } else if (!existing._merged) {
         // Deduplicar varias fuentes del mismo día (shealth + google fit + phone) sin sumarlas ni perder calorías/distancia
         existing.steps = Math.max(existing.steps, steps);
         existing.calories = Math.max(existing.calories, calories);
         existing.distanceKm = Math.max(existing.distanceKm, distanceKm);
-        if (isWatch) existing.source = 'Galaxy Watch Ultra (Sheets)';
+        if (isWatch) existing.source = sourceLabel;
       }
     }
     result.dailyActivity = Array.from(byDate.values())
       .filter((d) => d.steps > 0 || d.calories > 0)
+      .map(({ _merged, ...clean }) => clean)
       .sort((a, b) => a.date.localeCompare(b.date));
     if (result.dailyActivity.length) summaryParts.push(`${result.dailyActivity.length} días de actividad`);
   }
@@ -206,20 +349,25 @@ export function parseHealthCsvFile(fileName, text) {
     hasCol('peso')
   ) {
     if (result.type === 'unknown') result.type = 'measurements';
-    const source = lowerName.includes('samsung') || metaLower.includes('samsung') || lowerName.includes('sheet')
+    const isSamsungFile = lowerName.includes('samsung') || metaLower.includes('samsung') || metaLower.includes('shealth');
+    const source = isSamsungFile || lowerName.includes('sheet')
       ? 'Galaxy Watch Ultra / Health Connect'
       : 'Xiaomi Scale 2 (CSV)';
 
     for (const row of rows) {
-      const date = normalizeDate(findValue(row, ['start_time', 'start_date_time', 'create_time', 'date', 'time', 'datetime', 'fecha']));
+      const date = normalizeDate(
+        findValue(row, ['start_time', 'start_date_time', 'create_time', 'date', 'time', 'datetime', 'fecha']),
+        findValue(row, ['time_offset'])
+      );
       const weightKg = parseLocaleNumber(findValue(row, ['weight', 'weight_kg', 'peso']));
       if (!date || !Number.isFinite(weightKg) || weightKg < 30 || weightKg > 300) continue;
 
       const fatRaw = findValue(row, ['body_fat', 'body_fat_percentage', 'fat_rate', 'fat', 'grasa']);
       const muscleRaw = findValue(row, ['skeletal_muscle_mass', 'muscle_mass', 'lean_body_mass', 'muscle', 'musculo', 'muscle_rate']);
-      const waterRaw = findValue(row, ['total_body_water', 'body_water_mass', 'water_rate', 'water', 'agua']);
+      const waterHit = findValueWithKey(row, ['water_rate', 'body_water_percentage', 'water_pct', 'total_body_water', 'body_water_mass', 'water', 'agua']);
       const boneRaw = findValue(row, ['bone_mass', 'bone', 'hueso']);
-      const visceralRaw = findValue(row, ['visceral_fat', 'visceral']);
+      const visceralRaw = findValue(row, ['visceral_fat', 'vfa_level', 'visceral']);
+      const bmrRaw = findValue(row, ['basal_metabolic_rate', 'bmr']);
 
       const fatNum = parseLocaleNumber(fatRaw);
       const bodyFatPct = Number.isFinite(fatNum) && fatNum > 0 ? Number(fatNum.toFixed(1)) : null;
@@ -231,8 +379,21 @@ export function parseHealthCsvFile(fileName, text) {
       }
 
       const boneNum = parseLocaleNumber(boneRaw);
-      const waterNum = parseLocaleNumber(waterRaw);
+      let waterNum = parseLocaleNumber(waterHit.value);
+      // En Samsung Health (weight.csv / body_composition) total_body_water y body_water_mass vienen en kg, no en %
+      if (
+        Number.isFinite(waterNum) &&
+        waterNum > 0 &&
+        (waterHit.key === 'total_body_water' || waterHit.key === 'body_water_mass') &&
+        (isSamsungFile || waterHit.key === 'body_water_mass')
+      ) {
+        const pctFromKg = (waterNum / weightKg) * 100;
+        if (pctFromKg >= 25 && pctFromKg <= 75) {
+          waterNum = pctFromKg;
+        }
+      }
       const visceralNum = parseLocaleNumber(visceralRaw);
+      const bmrNum = parseLocaleNumber(bmrRaw);
 
       result.measurements.push({
         id: `csv-${date}-${Math.round(weightKg * 10)}`,
@@ -243,6 +404,7 @@ export function parseHealthCsvFile(fileName, text) {
         boneMassKg: Number.isFinite(boneNum) && boneNum > 0 ? Number(boneNum.toFixed(1)) : null,
         waterPct: Number.isFinite(waterNum) && waterNum > 0 ? Number(waterNum.toFixed(1)) : null,
         visceralFat: Number.isFinite(visceralNum) && visceralNum > 0 ? Math.round(visceralNum) : null,
+        bmr: Number.isFinite(bmrNum) && bmrNum > 500 ? Math.round(bmrNum) : null,
         impedance: null,
         source
       });
@@ -262,16 +424,22 @@ export function parseHealthCsvFile(fileName, text) {
     if (result.type === 'unknown') result.type = 'watchWorkouts';
     const isCombinedActivitySheet = hasCol('exercise_name') && hasCol('steps');
     for (const row of rows) {
-      const exTitle = findValue(row, ['custom_title', 'exercise_name', 'exercise_type', 'workout', 'title']);
+      const rawTitle = findValue(row, ['custom_title', 'exercise_name', 'workout', 'title']);
+      const rawTypeCode = findValue(row, ['exercise_type']);
       // En la pestaña Activity de Health Data Export solo las filas con Exercise Name son sesiones de entreno
-      if (isCombinedActivitySheet && !exTitle) continue;
+      if (isCombinedActivitySheet && !rawTitle) continue;
 
-      const date = normalizeDate(findValue(row, ['start_date_time', 'start_time', 'create_time', 'date', 'fecha']));
+      const date = normalizeDate(
+        findValue(row, ['start_date_time', 'start_time', 'create_time', 'date', 'fecha']),
+        findValue(row, ['time_offset'])
+      );
       if (!date) continue;
+
+      const resolved = resolveSamsungExerciseTitle(rawTitle, rawTypeCode);
 
       const durRaw = parseLocaleNumber(findValue(row, ['duration', 'active_time', 'duracion']));
       const durNum = Number.isFinite(durRaw) ? durRaw : 0;
-      const durationMin = durNum > 1000 ? Math.round(durNum / 60000) : Math.round(durNum);
+      const durationMin = durNum > 1000 ? Math.max(1, Math.round(durNum / 60000)) : Math.round(durNum);
 
       const calRaw = parseLocaleNumber(findValue(row, ['exercise_calories', 'calorie', 'calories', 'active_calories', 'calorias']));
       const calories = Number.isFinite(calRaw) ? Math.round(calRaw) : 0;
@@ -282,9 +450,11 @@ export function parseHealthCsvFile(fileName, text) {
       const maxHr = Number.isFinite(maxHrRaw) && maxHrRaw > 0 ? Math.round(maxHrRaw) : null;
 
       result.watchWorkouts.push({
-        id: `sh-ex-${date}-${calories}-${durationMin}-${String(exTitle || 'w').slice(0, 8)}`,
+        id: `sh-ex-${date}-${calories}-${durationMin}-${String(resolved.exerciseCode ?? resolved.title).slice(0, 10)}`,
         date,
-        title: exTitle || 'Entreno Galaxy Watch Ultra',
+        title: resolved.title,
+        exerciseCode: resolved.exerciseCode,
+        isGymSession: resolved.isGymSession,
         durationMin: durationMin || 30,
         calories,
         avgHr,

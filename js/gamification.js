@@ -115,15 +115,29 @@ export function getLevelInfo(xp = 0) {
   return { ...current, xp, next, pct, remaining };
 }
 
+function isWatchGymSession(w) {
+  if (!w) return false;
+  if (w.isGymSession === true) return true;
+  if (w.isGymSession === false) return false;
+  return /circuito|circuit|gym|vivagym|fuerza|strength|elipt|elípt|pesas|weight|máquina/i.test(String(w.title || ''));
+}
+
 export function getWeeklyStats(state) {
   const currentWeek = getIsoWeekKey();
   const weekWorkouts = (state.workoutHistory || []).filter((w) => getIsoWeekKey(w.date) === currentWeek);
-  const uniqueDays = new Set(weekWorkouts.map((w) => w.date));
+  const watchGymWorkouts = (state.watchWorkouts || []).filter(isWatchGymSession);
+  const weekWatchGym = watchGymWorkouts.filter((w) => getIsoWeekKey(w.date) === currentWeek);
+
+  const uniqueDays = new Set([
+    ...weekWorkouts.map((w) => w.date),
+    ...weekWatchGym.map((w) => w.date)
+  ]);
   const goal = state.profile.weeklyGoalDays || 3;
 
-  // Calcular cuántas semanas completas (>= goal) ha logrado
+  // Calcular cuántas semanas completas (>= goal) ha logrado (BermeFit + sesiones de gimnasio del Watch)
   const byWeek = new Map();
-  (state.workoutHistory || []).forEach((w) => {
+  [...(state.workoutHistory || []), ...watchGymWorkouts].forEach((w) => {
+    if (!w?.date) return;
     const wk = getIsoWeekKey(w.date);
     if (!byWeek.has(wk)) byWeek.set(wk, new Set());
     byWeek.get(wk).add(w.date);
@@ -136,7 +150,8 @@ export function getWeeklyStats(state) {
 
   // Contar misiones de esta semana
   const greenZoneThisWeek = weekWorkouts.filter((w) => w.didGreenZone).length;
-  const ellipticalThisWeek = weekWorkouts.filter((w) => w.didElliptical).length;
+  const ellipticalThisWeek = weekWorkouts.filter((w) => w.didElliptical).length
+    + weekWatchGym.filter((w) => /elipt|elípt/i.test(String(w.title || ''))).length;
   const backMatrixThisWeek = weekWorkouts.filter((w) =>
     (w.exercises || []).some((e) => ['lat_pulldown', 'seated_row'].includes(e.id))
   ).length;
@@ -198,10 +213,11 @@ export function evaluateBadges(state) {
   };
 
   const history = state.workoutHistory || [];
+  const watchGymCount = (state.watchWorkouts || []).filter(isWatchGymSession).length;
   const weekly = getWeeklyStats(state);
 
   if (history.length >= 1) unlock('first_session');
-  if (history.length >= 10) unlock('ten_sessions');
+  if (history.length + watchGymCount >= 10) unlock('ten_sessions');
   if (weekly.daysDone >= weekly.goal || weekly.completedWeeks >= 1) unlock('perfect_week');
   if (weekly.completedWeeks >= 4) unlock('four_weeks_streak');
 

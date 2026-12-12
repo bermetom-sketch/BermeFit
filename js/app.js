@@ -716,14 +716,14 @@ function renderProgreso() {
 
   const whEl = document.getElementById('workout-history-list');
   whEl.innerHTML = allWorkouts.length
-    ? allWorkouts.slice(0, 12).map((w) => `
+    ? allWorkouts.slice(0, 20).map((w) => `
         <div class="history-row">
           <div>
             <strong>${w.title}</strong>
             <div style="font-size:0.78rem;color:var(--text-muted);">
               ${w.date} · ${w.kind === 'gym'
                 ? `${w.completedSets} series${w.didElliptical ? ` · 🎧 Elíptica ${w.ellipticalMin} min` : ''}${w.podcastTitle ? ` (${w.podcastTitle})` : ''}`
-                : `${w.durationMin} min · ${w.calories} kcal`}
+                : `${w.durationMin} min · ${w.calories} kcal${w.avgHr ? ` · ♥ ${w.avgHr}${w.maxHr ? `/${w.maxHr}` : ''} bpm` : ''}`}
             </div>
           </div>
           <span class="tag ${w.kind === 'gym' ? 'tag-amber' : 'tag-info'}">${w.kind === 'gym' ? `+${w.xpEarned || 0} XP` : 'Watch Ultra'}</span>
@@ -812,7 +812,11 @@ function mergeImportedData(parsed) {
   if (parsed.measurements?.length) {
     const existing = new Set(state.measurements.map((m) => `${m.date}:${m.weightKg}`));
     parsed.measurements.forEach((m) => {
-      if (!existing.has(`${m.date}:${m.weightKg}`)) state.measurements.push(m);
+      const k = `${m.date}:${m.weightKg}`;
+      if (!existing.has(k)) {
+        existing.add(k);
+        state.measurements.push(m);
+      }
     });
   }
   if (parsed.dailyActivity?.length) {
@@ -823,10 +827,14 @@ function mergeImportedData(parsed) {
   if (parsed.watchWorkouts?.length) {
     const ids = new Set(state.watchWorkouts.map((w) => w.id));
     parsed.watchWorkouts.forEach((w) => {
-      if (!ids.has(w.id)) state.watchWorkouts.push(w);
+      if (!ids.has(w.id)) {
+        ids.add(w.id);
+        state.watchWorkouts.push(w);
+      }
     });
   }
   evaluateBadges(state);
+  updateHeaderXp();
   saveState();
 }
 
@@ -1176,11 +1184,11 @@ function setupEvents() {
 
   // Perfil nutrición
   document.getElementById('profile-form').addEventListener('input', () => {
-    state.profile.age = Number(document.getElementById('p-age').value) || 42;
-    state.profile.heightCm = Number(document.getElementById('p-height').value) || 188;
+    state.profile.age = Number(document.getElementById('p-age').value) || 44;
+    state.profile.heightCm = Number(document.getElementById('p-height').value) || 189;
     state.profile.estimatedBodyFatPct = Number(document.getElementById('p-fat').value) || 38.1;
     state.profile.deficitKcal = Number(document.getElementById('p-deficit').value) || 450;
-    state.profile.restingHr = Number(document.getElementById('p-rhr').value) || 66;
+    state.profile.restingHr = Number(document.getElementById('p-rhr').value) || 63;
     state.profile.dailyStepsGoal = Number(document.getElementById('p-steps-goal').value) || 7500;
     saveState();
     renderNutricion();
@@ -1300,10 +1308,32 @@ function setupEvents() {
       try {
         const parsed = JSON.parse(String(r.result || '{}'));
         if (!parsed.profile) throw new Error();
-        state = { ...state, ...parsed };
+        state = {
+          ...state,
+          ...parsed,
+          profile: { ...DEFAULT_PROFILE, ...(state.profile || {}), ...(parsed.profile || {}) },
+          gamification: {
+            xp: parsed.gamification?.xp ?? state.gamification?.xp ?? 150,
+            badges: Array.isArray(parsed.gamification?.badges)
+              ? parsed.gamification.badges
+              : (state.gamification?.badges || ['veteran_year1', 'muscle_guardian']),
+            claimedWeeklyBonuses: Array.isArray(parsed.gamification?.claimedWeeklyBonuses)
+              ? parsed.gamification.claimedWeeklyBonuses
+              : (state.gamification?.claimedWeeklyBonuses || [])
+          }
+        };
+        if (sheetInput && state.watchSheetUrl) {
+          sheetInput.value = state.watchSheetUrl;
+        }
+        evaluateBadges(state);
+        applyTheme(state.theme || 'light');
+        updateHeaderXp();
         saveState();
-        switchView(currentView);
-        showToast('Respaldo restaurado correctamente.');
+        currentProgressSubtab = 'evolucion';
+        switchView('progreso');
+        const actCount = state.dailyActivity?.length || 0;
+        const wCount = (state.watchWorkouts?.length || 0) + (state.workoutHistory?.length || 0);
+        showToast(`Respaldo restaurado: ${wCount} entrenos y ${actCount} días de actividad.`);
       } catch { showToast('Archivo JSON inválido.'); }
     };
     r.readAsText(f);

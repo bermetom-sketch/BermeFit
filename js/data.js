@@ -5,8 +5,8 @@ export const DEFAULT_PROFILE = {
   name: 'Tomás Berná',
   gymName: "VivaGym L'Eliana",
   sex: 'male',
-  age: 42,
-  heightCm: 188,
+  age: 44,
+  heightCm: 189,
   startWeightKg: 130.4,
   targetWeightKg: 112.0,
   estimatedBodyFatPct: 38.1,
@@ -21,7 +21,7 @@ export const DEFAULT_PROFILE = {
   deficitKcal: 450, // Déficit cómodo y sostenible para perder peso sin agobio
   dailyStepsGoal: 7500,
   waterGoalLiters: 3.2, // Prioridad: subir ese 44,1% de agua corporal
-  restingHr: 66,
+  restingHr: 63,
   weeklyGoalDays: 3,
   preferStrengthFirst: true, // Sugerido: 22 min fuerza primero, luego 30 min elíptica con podcast de premio
   activeSplit: 'vivagym_matrix_3'
@@ -492,8 +492,8 @@ export function createTomasStarterMeasurements() {
 
 export function calculateRecompMetrics(profile, latestWeightKg = null, latestFatPct = null) {
   const weight = latestWeightKg || profile.startWeightKg || 130.4;
-  const height = profile.heightCm || 188;
-  const age = profile.age || 42;
+  const height = profile.heightCm || 189;
+  const age = profile.age || 44;
   const sex = profile.sex || 'male';
   const fatPct = latestFatPct ?? profile.estimatedBodyFatPct ?? 38.1;
 
@@ -523,7 +523,7 @@ export function calculateRecompMetrics(profile, latestWeightKg = null, latestFat
   const weeklyLossPct = Number(((weeklyLossKg / weight) * 100).toFixed(2));
 
   const maxHr = Math.round(208 - 0.7 * age);
-  const restingHr = profile.restingHr || 66;
+  const restingHr = profile.restingHr || 63;
   const hrr = maxHr - restingHr;
   const hrZones = [
     { zone: 'Z1', name: 'Paseo / Calentamiento', pct: '50–60%', min: Math.round(restingHr + hrr * 0.50), max: Math.round(restingHr + hrr * 0.60), desc: 'Primeros 5 min en la elíptica' },
