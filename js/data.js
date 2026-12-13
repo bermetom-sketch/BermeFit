@@ -6,7 +6,7 @@ export const DEFAULT_PROFILE = {
   gymName: "VivaGym L'Eliana",
   sex: 'male',
   age: 44,
-  heightCm: 189,
+  heightCm: 186,
   startWeightKg: 134.1,
   targetWeightKg: 112.0,
   estimatedBodyFatPct: 39.2,
@@ -21,7 +21,7 @@ export const DEFAULT_PROFILE = {
   deficitKcal: 500, // Déficit cómodo (~2.550 kcal/día) para bajar visceral sin hambre
   dailyStepsGoal: 8500, // Acorde a tu media real de 2026 (8.775 pasos/día)
   waterGoalLiters: 3.3, // Prioridad: subir ese 43,4% de agua corporal
-  restingHr: 63,
+  restingHr: 59,
   weeklyGoalDays: 3,
   preferStrengthFirst: true, // Sugerido: 22 min fuerza primero, luego 30 min elíptica con podcast de premio
   activeSplit: 'vivagym_matrix_3'
@@ -108,11 +108,11 @@ export const MATRIX_GUIDE = [
     muscle: 'Pecho, Hombros y Tríceps',
     functionalBenefit: 'Empuje frontal seguro y guiado; mucho más cómodo para los hombros que la barra libre.',
     setupSteps: [
-      'Regula la altura del asiento para que las asas queden a la altura de la mitad del pecho (no en el cuello).',
+      'Regula la altura del asiento para que las asas queden a mitad del pecho y tus codos no queden por detrás de la espalda al empezar.',
       'Si tiene pedal de ayuda abajo, písalo para acercar las asas al empezar y soltar al acabar.',
-      'Empuja hacia delante soltando el aire y vuelve controlando el peso.'
+      'Empuja hacia delante soltando el aire de forma fluida (sin apneas) y vuelve controlando el peso.'
     ],
-    cue: 'Hombros pegados al respaldo y abajo (lejos de las orejas).',
+    cue: 'Hombros pegados al respaldo y abajo; codos nunca más atrás de tu tronco y respiración fluida.',
     animKey: 'chest_press',
     youtubeQuery: 'Matrix Chest Press machine how to use'
   },
@@ -126,10 +126,10 @@ export const MATRIX_GUIDE = [
     functionalBenefit: '¡Clave que aún no hacías! Abre la postura, descomprime el cuello y fortalece toda la espalda.',
     setupSteps: [
       'Ajusta el rodillo de muslos para quedar sujeto al asiento sin levantarte.',
-      'Agarra la barra o manerales un poco más ancho que tus hombros.',
-      'Tira hacia el pecho llevando los codos hacia abajo y atrás (nunca detrás de la nuca).'
+      'Agarra la barra al ancho de tus hombros (o maneral neutro si te resulta más cómodo).',
+      'Tira hacia el pecho soltando el aire, llevando los codos abajo y atrás (nunca trasnuca).'
     ],
-    cue: 'Saca pecho suavemente al bajar; imagina que guardas los codos en los bolsillos.',
+    cue: 'Controla al subir sin dejarte colgar de golpe arriba; respira fluido en cada repetición.',
     animKey: 'lat_pulldown',
     youtubeQuery: 'Matrix Lat Pulldown machine how to use'
   },
@@ -144,26 +144,43 @@ export const MATRIX_GUIDE = [
     setupSteps: [
       'Ajusta la almohadilla delantera para apoyar el pecho cómodamente y llegar a las asas.',
       'Agarra las asas neutras (palmas enfrentadas) con los brazos estirados.',
-      'Tira hacia atrás juntando los omóplatos y vuelve despacio sin despegar el pecho.'
+      'Tira hacia atrás soltando el aire juntando los omóplatos y vuelve despacio sin despegar el pecho.'
     ],
     cue: 'Como el pecho está apoyado, tu zona lumbar descansa al 100%.',
     animKey: 'seated_row',
     youtubeQuery: 'Matrix Seated Row machine how to use'
   },
   {
+    id: 'rear_delt',
+    matrixName: 'Rear Delt (Pec Fly al revés)',
+    spanishName: 'Hombro posterior y postura (sentado al revés)',
+    zone: 'amarilla',
+    zoneLabel: 'Matrix · Placa Amarilla (Torso)',
+    muscle: 'Hombro posterior, Escápulas y Postura',
+    functionalBenefit: 'Fortalece la parte trasera del hombro y abre la postura sin cargar por encima de la cabeza — súper respetuosa con la articulación.',
+    setupSteps: [
+      'Ajusta el asiento para que las asas queden a la altura del pecho/hombros y pon el pin superior amarillo en posición Rear Delt (brazos juntos delante).',
+      'Siéntate al revés apoyando bien el pecho contra el respaldo vertical y sujeta las asas con codos ligeramente suaves.',
+      'Abre los brazos hacia fuera soltando el aire hasta alinearlos con tu tronco (sin forzar más atrás) y vuelve despacio.'
+    ],
+    cue: 'Hombros abajo lejos de las orejas, recorrido controlado y respiración fluida sin aguantar el aire.',
+    animKey: 'rear_delt',
+    youtubeQuery: 'Matrix Rear Delt Reverse Pec Fly machine how to use'
+  },
+  {
     id: 'shoulder_press',
     matrixName: 'Shoulder Press',
-    spanishName: 'Press de hombros guiado',
+    spanishName: 'Press de hombros guiado (opcional)',
     zone: 'amarilla',
     zoneLabel: 'Matrix · Placa Amarilla (Torso)',
     muscle: 'Hombros y Tríceps',
-    functionalBenefit: 'Da fuerza y movilidad para levantar objetos por encima de la cabeza sin pinzamientos.',
+    functionalBenefit: 'Press vertical guiado opcional. Si prefieres evitar empujes por encima de la cabeza y cuidar al máximo los hombros, usa Rear Delt.',
     setupSteps: [
       'Ajusta el asiento para que las asas empiecen justo a la altura de tus hombros/orejas.',
-      'Usa el agarre neutro (palmas enfrentadas) si notas más cómodos los hombros.',
-      'Empuja hacia arriba suave sin arquear la espalda baja.'
+      'Usa siempre el agarre neutro (palmas enfrentadas) para reducir tensión en el hombro.',
+      'Empuja hacia arriba suave soltando el aire, con peso ligero y sin arquear la espalda baja.'
     ],
-    cue: 'Empieza con poco peso las primeras semanas hasta que el movimiento sea natural.',
+    cue: 'Solo con agarre neutro, peso cómodo, cero molestias y respiración fluida.',
     animKey: 'shoulder_press',
     youtubeQuery: 'Matrix Shoulder Press machine how to use'
   },
@@ -203,18 +220,18 @@ export const MATRIX_GUIDE = [
   },
   {
     id: 'pec_fly',
-    matrixName: 'Pectoral Fly / Rear Delt',
-    spanishName: 'Aperturas de pecho / Espalda posterior',
+    matrixName: 'Pectoral Fly',
+    spanishName: 'Aperturas de pecho guiadas',
     zone: 'amarilla',
     zoneLabel: 'Matrix · Placa Amarilla (Torso)',
-    muscle: 'Pecho o Hombro posterior',
-    functionalBenefit: 'Máquina 2 en 1 muy intuitiva: mirando al frente trabaja pecho; sentado al revés mejora muchísimo la postura.',
+    muscle: 'Pecho',
+    functionalBenefit: 'Máquina 2 en 1 muy intuitiva: mirando al frente trabaja pecho de forma guiada; sentado al revés (Rear Delt) fortalece hombro posterior y postura.',
     setupSteps: [
-      'Coloca los brazos de la máquina en la posición de apertura (pin superior amarillo).',
-      'Con codos ligeramente flexionados, junta las manos delante del pecho (o abre hacia atrás si vas al revés).',
-      'Acompaña la vuelta sin dejar caer las placas.'
+      'Coloca el pin superior amarillo en un punto cómodo donde tus codos NO pasen por detrás de la espalda al empezar.',
+      'Con codos ligeramente flexionados, junta las manos delante del pecho soltando el aire.',
+      'Acompaña la vuelta despacio hasta la línea del tronco sin estiramiento brusco atrás.'
     ],
-    cue: 'Codos siempre a la altura del pecho, nunca por encima de los hombros.',
+    cue: 'Codos a la altura del pecho (nunca detrás de la espalda) y respiración fluida sin apneas.',
     animKey: 'pec_fly',
     youtubeQuery: 'Matrix Pectoral Fly Rear Delt how to use'
   },
@@ -326,16 +343,17 @@ export const GUIDE_BY_ID = Object.fromEntries(MATRIX_GUIDE.map((item) => [item.i
 
 export const EXERCISE_SWAPS = {
   leg_press: ['Leg Extension (Placa Azul)', 'Sentadilla a cajón en Zona Verde'],
-  chest_press: ['Pectoral Fly (Placa Amarilla)', 'Press con mancuernas en banco'],
+  chest_press: ['Pectoral Fly (Placa Amarilla · recorrido seguro)', 'Press con mancuernas en banco'],
   lat_pulldown: ['Seated Row (Placa Amarilla)', 'Jalón en polea con agarre neutro'],
   biceps_curl: ['Curl de bíceps con mancuernas pequeñas en Zona Verde', 'Curl en polea baja'],
   seated_leg_curl: ['Puente de glúteo en esterilla (Zona Verde)', 'Curl femoral tumbado'],
   seated_row: ['Lat Pulldown (Placa Amarilla)', 'Remo en polea baja'],
-  shoulder_press: ['Elevaciones laterales con mancuernas ligeras (Zona Verde)', 'Press con mancuernas sentado'],
+  rear_delt: ['Seated Row (Placa Amarilla)', 'Elevaciones ligeras con mancuernas por debajo de 90° (Zona Verde)'],
+  shoulder_press: ['Rear Delt en máquina Pec Fly al revés (Placa Amarilla)', 'Seated Row (Placa Amarilla)'],
   triceps_press: ['Extensión de tríceps en polea con cuerda', 'Press cerrado suave'],
   leg_extension: ['Leg Press (Placa Azul)', 'Sentadilla a cajón (Zona Verde)'],
   hip_abduction: ['Caminata lateral en Zona Verde', 'Puente de glúteo en esterilla'],
-  pec_fly: ['Chest Press (Placa Amarilla)', 'Seated Row (si haces hombro posterior)'],
+  pec_fly: ['Chest Press (Placa Amarilla)', 'Rear Delt (sentado al revés)'],
   ab_crunch: ['Bird-Dog en esterilla (Zona Verde)', 'Plancha inclinada apoyado en banco'],
   farmers_walk: ['Plancha inclinada apoyado en banco (3×25 s)', 'Caminata suave llevando 1 mancuerna por lado'],
   glute_bridge: ['Abductores en máquina (Placa Azul)', 'Sentadilla a cajón'],
@@ -368,15 +386,15 @@ export const WORKOUT_SPLITS = {
       {
         id: 'vg_dia_b',
         shortDay: 'Día B',
-        title: 'Día B — Espalda Sana, Pierna Posterior y Hombros',
-        focus: 'Isquios, Espalda media, Hombros, Tríceps y Esterilla',
+        title: 'Día B — Espalda Sana, Pierna Posterior y Postura',
+        focus: 'Isquios, Espalda media, Hombro posterior, Tríceps y Esterilla',
         strengthMin: 22,
         ellipticalMin: 30,
-        whyThisCombo: 'El día más agradecido para tu postura y rodillas: equilibra todo lo que antes no entrenabas con máquinas Matrix súper cómodas.',
+        whyThisCombo: 'El día más agradecido para tus hombros, postura y rodillas: fortalece toda la cadena posterior con máquinas Matrix guiadas y cero sobrecarga por encima de la cabeza.',
         exercises: [
           { id: 'seated_leg_curl', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 35, isNewForUser: true },
           { id: 'seated_row', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 35, isNewForUser: true },
-          { id: 'shoulder_press', sets: 3, repRange: '10–12', restSec: 75, defaultWeight: 20, isNewForUser: true },
+          { id: 'rear_delt', sets: 3, repRange: '12–15', restSec: 60, defaultWeight: 20, isNewForUser: true },
           { id: 'triceps_press', sets: 2, repRange: '12', restSec: 60, defaultWeight: 25, isNewForUser: true },
           { id: 'glute_bridge', sets: 3, repRange: '12', restSec: 45, defaultWeight: 0, isGreenZone: true }
         ]
@@ -428,10 +446,10 @@ export const PROTEIN_PRESETS = [
   { id: 'post_gym', label: '🥚 2 huevos + yogur prot. (07:30)', grams: 28 },
   { id: 'colevisa', label: '🍽️ Menú Colevisa (12:30)', grams: 44 },
   { id: 'cortafuegos', label: '🥚 1 huevo + yogur prot. (18:00)', grams: 21 },
-  { id: 'cena_rapida', label: '🐟 Cena rápida (pollo / pescado)', grams: 42 },
+  { id: 'cena_rapida', label: '🐟 Cena (pescado azul / pollo)', grams: 42 },
   { id: 'fruta_agua', label: '🍊 Fruta + agua (manzana / naranja)', grams: 0, waterLiters: 0.25, fruitCount: 1 },
   { id: 'yogur_solo', label: '🥛 1 yogur natural prot.', grams: 14 },
-  { id: 'variacion_tarde', label: '🥜 Nueces / tortitas legumbres', grams: 8 }
+  { id: 'variacion_tarde', label: '🥜 25 g nueces / almendras nat.', grams: 6 }
 ];
 
 export const COACHING_TIPS = [
@@ -444,12 +462,16 @@ export const COACHING_TIPS = [
     body: 'De Colevisa (12:30) a la cena pasan 8 horas. Llevar 1 huevo duro + 1 yogur natural de proteínas + 1 fruta en una bolsita térmica con placa de frío corta el hambre voraz de las 21:00 sin manchar nada.'
   },
   {
+    title: 'Grasas cardioprotectoras + respiración fluida en cada serie',
+    body: 'Suma 1 puñado diario (25–30 g) de nueces o almendras al natural, AOVE en crudo y pescado azul 2–3 cenas/semana. En las máquinas Matrix, suelta el aire al empujar o tirar sin hacer apneas.'
+  },
+  {
     title: 'Regla del fin de semana: 2 comidas libres, 4 cuidadas',
-    body: 'Disfruta 2 comidas sociales o caprichos el finde sin culpa, pero mantén las otras 4 sencillas (proteína + verdura) y cambia cervezas/refrescos por agua con gas, 0,0 o Zero.'
+    body: 'Disfruta 2 comidas sociales o caprichos el finde sin culpa, pero mantén las otras 4 sencillas (proteína + verdura), prioriza tus 3 L de agua y cambia cervezas/refrescos por agua con gas, 0,0 o Zero.'
   },
   {
     title: 'Sube 1–2 puntos la resistencia en la elíptica de las 06:30',
-    body: 'En 2026 tu pulso medio en el gym fue 114 bpm. Acercarte a 125–138 bpm (Zona 2 cómoda) mientras escuchas tu podcast multiplica la quema de grasa visceral (18).'
+    body: 'En 2026 tu pulso medio en el gym fue 114 bpm. Rodar cómodo en 130–142 bpm (Zona 2) mientras escuchas tu podcast multiplica la salud cardiovascular y la quema de grasa visceral.'
   }
 ];
 
@@ -493,7 +515,7 @@ export function createTomasStarterMeasurements() {
 
 export function calculateRecompMetrics(profile, latestWeightKg = null, latestFatPct = null) {
   const weight = latestWeightKg || profile.startWeightKg || 130.4;
-  const height = profile.heightCm || 189;
+  const height = profile.heightCm || 186;
   const age = profile.age || 44;
   const sex = profile.sex || 'male';
   const fatPct = latestFatPct ?? profile.estimatedBodyFatPct ?? 38.1;
@@ -512,7 +534,7 @@ export function calculateRecompMetrics(profile, latestWeightKg = null, latestFat
   const bmr = Math.round((bmrMifflin + bmrKatch) / 2);
 
   const tdee = Math.round(bmr * (profile.activityLevel || 1.38));
-  const deficit = profile.deficitKcal || 450;
+  const deficit = profile.deficitKcal || 500;
   const targetCalories = Math.max(1650, tdee - deficit);
 
   // Proteína calculada sobre masa magra (~1.75 g/kg de masa magra ≈ 143 g/día, realista y protectora de músculo)
@@ -524,7 +546,7 @@ export function calculateRecompMetrics(profile, latestWeightKg = null, latestFat
   const weeklyLossPct = Number(((weeklyLossKg / weight) * 100).toFixed(2));
 
   const maxHr = Math.round(208 - 0.7 * age);
-  const restingHr = profile.restingHr || 63;
+  const restingHr = profile.restingHr || 59;
   const hrr = maxHr - restingHr;
   const hrZones = [
     { zone: 'Z1', name: 'Paseo / Calentamiento', pct: '50–60%', min: Math.round(restingHr + hrr * 0.50), max: Math.round(restingHr + hrr * 0.60), desc: 'Primeros 5 min en la elíptica' },

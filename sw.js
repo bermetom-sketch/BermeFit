@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bermefit-v12';
+const CACHE_NAME = 'bermefit-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -38,6 +38,8 @@ const ASSETS = [
   './assets/exercises/leg_press_2.webp',
   './assets/exercises/pec_fly_1.webp',
   './assets/exercises/pec_fly_2.webp',
+  './assets/exercises/rear_delt_1.webp',
+  './assets/exercises/rear_delt_2.webp',
   './assets/exercises/seated_leg_curl_1.webp',
   './assets/exercises/seated_leg_curl_2.webp',
   './assets/exercises/seated_row_1.webp',

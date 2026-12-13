@@ -40,7 +40,7 @@ function appendMeasurements_(ss, items, heightCm) {
     'Fecha', 'Peso (kg)', 'IMC', 'Grasa (%)', 'Músculo (kg)',
     'Grasa Visceral', 'Agua (%)', 'Proteína (%)', 'Masa Ósea (kg)', 'TMB (kcal)', 'Fuente'
   ]);
-  var hM = (Number(heightCm) || 189) / 100;
+  var hM = (Number(heightCm) || 186) / 100;
   var existing = sh.getDataRange().getValues();
   var seen = {};
   for (var i = 1; i < existing.length; i++) {
@@ -251,7 +251,7 @@ export function isValidAppsScriptUrl(url) {
 /**
  * Envía en segundo plano pesajes o entrenos al Google Sheet mediante POST sin preflight CORS
  */
-export async function pushToCloudSheet(syncUrl, { measurements = [], workouts = [], heightCm = 189 }) {
+export async function pushToCloudSheet(syncUrl, { measurements = [], workouts = [], heightCm = 186 }) {
   const url = String(syncUrl || '').trim();
   if (!isValidAppsScriptUrl(url)) return { sent: false, reason: 'invalid_url' };
   const payload = JSON.stringify({ heightCm, measurements, workouts });
@@ -290,7 +290,7 @@ export async function syncAllWithCloudSheet(syncUrl, state) {
   }));
 
   const pushed = await pushToCloudSheet(url, {
-    heightCm: state.profile?.heightCm || 189,
+    heightCm: state.profile?.heightCm || 186,
     measurements: state.measurements || [],
     workouts: gymWorkouts
   });

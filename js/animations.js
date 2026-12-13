@@ -15,6 +15,7 @@ export const PHOTO_EXERCISES = new Set([
   'leg_extension',
   'leg_press',
   'pec_fly',
+  'rear_delt',
   'seated_leg_curl',
   'seated_row',
   'shoulder_press',

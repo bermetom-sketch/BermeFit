@@ -62,8 +62,15 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      const profile = { ...DEFAULT_PROFILE, ...(parsed.profile || {}) };
+      const prevMig = Number(parsed.profileMigrationVersion) || 0;
+      if (prevMig < 2) {
+        if (profile.heightCm === 189) profile.heightCm = 186;
+        if (profile.restingHr === 63) profile.restingHr = 59;
+      }
       return {
-        profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
+        profile,
+        profileMigrationVersion: 2,
         measurements: Array.isArray(parsed.measurements) && parsed.measurements.length
           ? parsed.measurements
           : createTomasStarterMeasurements(),
@@ -91,6 +98,7 @@ function loadState() {
   }
   return {
     profile: { ...DEFAULT_PROFILE },
+    profileMigrationVersion: 2,
     measurements: createTomasStarterMeasurements(),
     workoutHistory: [],
     watchWorkouts: [],
@@ -111,6 +119,7 @@ function loadState() {
 }
 
 let state = loadState();
+try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* quota ignored */ }
 let currentView = 'hoy';
 let currentProgressSubtab = 'evolucion';
 let currentGuideFilter = 'all';
@@ -792,7 +801,7 @@ function renderProgreso() {
       : null
   );
 
-  const heightCm = Number(state.profile.heightCm) || 189;
+  const heightCm = Number(state.profile.heightCm) || 186;
   const curWeight = Number(latest.weightKg) || state.profile.startWeightKg || 130.4;
   const bmi = Number((curWeight / Math.pow(heightCm / 100, 2)).toFixed(1));
   const bmiNote = bmi >= 35
@@ -1538,11 +1547,11 @@ function setupEvents() {
   // Perfil nutrición
   document.getElementById('profile-form').addEventListener('input', () => {
     state.profile.age = Number(document.getElementById('p-age').value) || 44;
-    state.profile.heightCm = Number(document.getElementById('p-height').value) || 189;
-    state.profile.estimatedBodyFatPct = Number(document.getElementById('p-fat').value) || 38.1;
-    state.profile.deficitKcal = Number(document.getElementById('p-deficit').value) || 450;
-    state.profile.restingHr = Number(document.getElementById('p-rhr').value) || 63;
-    state.profile.dailyStepsGoal = Number(document.getElementById('p-steps-goal').value) || 7500;
+    state.profile.heightCm = Number(document.getElementById('p-height').value) || 186;
+    state.profile.estimatedBodyFatPct = Number(document.getElementById('p-fat').value) || 39.2;
+    state.profile.deficitKcal = Number(document.getElementById('p-deficit').value) || 500;
+    state.profile.restingHr = Number(document.getElementById('p-rhr').value) || 59;
+    state.profile.dailyStepsGoal = Number(document.getElementById('p-steps-goal').value) || 8500;
     saveState();
     renderNutricion();
   });
