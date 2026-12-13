@@ -35,6 +35,13 @@ import {
   getDemoSamsungAndScaleBundle
 } from './importers.js';
 
+import {
+  APPS_SCRIPT_CODE,
+  isValidAppsScriptUrl,
+  pushToCloudSheet,
+  syncAllWithCloudSheet
+} from './cloud-sync.js';
+
 import { renderRecompChart, renderActivityChart } from './charts.js';
 
 const STORAGE_KEY = 'bermefit_state_v2';
@@ -66,6 +73,7 @@ function loadState() {
         dailyLogs: parsed.dailyLogs || {},
         exerciseSwaps: parsed.exerciseSwaps || {},
         watchSheetUrl: parsed.watchSheetUrl || '',
+        cloudSyncUrl: parsed.cloudSyncUrl || '',
         gamification: {
           xp: parsed.gamification?.xp ?? 150,
           badges: Array.isArray(parsed.gamification?.badges)
@@ -90,6 +98,7 @@ function loadState() {
     dailyLogs: {},
     exerciseSwaps: {},
     watchSheetUrl: '',
+    cloudSyncUrl: '',
     gamification: {
       xp: 150, // Reconocimiento inicial por su 1.er año de constancia
       badges: ['veteran_year1', 'muscle_guardian'],
@@ -701,27 +710,42 @@ function renderProgreso() {
       : null
   );
 
+  const heightCm = Number(state.profile.heightCm) || 189;
+  const curWeight = Number(latest.weightKg) || state.profile.startWeightKg || 130.4;
+  const bmi = Number((curWeight / Math.pow(heightCm / 100, 2)).toFixed(1));
+  const bmiNote = bmi >= 35
+    ? `Meta intermedia: < 35 (${heightCm} cm)`
+    : bmi >= 30
+      ? `¡Bajando hacia < 30! (${heightCm} cm)`
+      : `Muy buena zona (${heightCm} cm)`;
+
   const scoreTag = document.getElementById('zepp-score-tag');
   if (scoreTag) {
-    if (latest.bodyScore) {
-      scoreTag.textContent = `Puntuación: ${latest.bodyScore} · Edad cuerpo: ${latest.bodyAge || '--'}`;
-    } else if (latest.bodyFatPct) {
-      scoreTag.textContent = `Grasa: ${latest.bodyFatPct}%${latest.boneMassKg ? ` · Ósea: ${latest.boneMassKg} kg` : ''}`;
-    } else {
-      scoreTag.textContent = latest.source || 'Xiaomi Scale 2';
-    }
+    scoreTag.textContent = latest.bodyScore
+      ? `Puntuación: ${latest.bodyScore}`
+      : `IMC ${bmi.toFixed(1)}`;
   }
 
   const zeppCards = [
     {
       label: 'Peso actual',
-      val: `${(latest.weightKg || 130.4).toFixed(1)} kg`,
-      meta: latest.bodyFatPct ? `Grasa corporal: ${latest.bodyFatPct}% · Meta: < 125 kg` : 'Meta intermedia: bajar de 125 kg'
+      val: `${curWeight.toFixed(1)} kg`,
+      meta: 'Meta intermedia: bajar de 125 kg'
+    },
+    {
+      label: 'IMC',
+      val: `${bmi.toFixed(1)}`,
+      meta: bmiNote
+    },
+    {
+      label: 'Grasa corporal',
+      val: latest.bodyFatPct ? `${latest.bodyFatPct}%` : '--%',
+      meta: latest.boneMassKg ? `Masa ósea: ${latest.boneMassKg} kg` : 'Objetivo: perder grasa, no músculo'
     },
     {
       label: 'Masa muscular',
       val: latest.muscleMassKg ? `${latest.muscleMassKg.toFixed(2)} kg` : '-- kg',
-      meta: latest.muscleMassKg && latest.muscleMassKg >= 76 ? '✓ Muy buena base muscular (> 76 kg)' : 'Prioridad: fuerza Matrix + proteína'
+      meta: latest.muscleMassKg && latest.muscleMassKg >= 76 ? '✓ Muy buena base (> 76 kg)' : 'Prioridad: fuerza + proteína'
     },
     {
       label: 'Grasa visceral',
@@ -731,7 +755,7 @@ function renderProgreso() {
     {
       label: 'Agua / Proteína',
       val: `${latest.waterPct ? `${latest.waterPct}%` : '--'} / ${estProteinPct ? `${estProteinPct}%` : '--'}`,
-      meta: 'Fácil de mejorar bebiendo + agua y proteína'
+      meta: 'Meta agua: 3,2 L/día'
     }
   ];
   document.getElementById('zepp-summary-grid').innerHTML = zeppCards.map((c) => `
@@ -864,28 +888,36 @@ function showScaleReading(decoded, bia, label) {
 
 function mergeImportedData(parsed) {
   if (parsed.measurements?.length) {
-    const existing = new Set(state.measurements.map((m) => `${m.date}:${m.weightKg}`));
+    const mKey = (m) => `${m.date}:${Number(m.weightKg).toFixed(1)}`;
+    const existing = new Set(state.measurements.map(mKey));
     parsed.measurements.forEach((m) => {
-      const k = `${m.date}:${m.weightKg}`;
+      const k = mKey(m);
       if (!existing.has(k)) {
         existing.add(k);
         state.measurements.push(m);
       }
     });
+    state.measurements.sort((a, b) => a.date.localeCompare(b.date));
   }
   if (parsed.dailyActivity?.length) {
     const map = new Map(state.dailyActivity.map((d) => [d.date, d]));
-    parsed.dailyActivity.forEach((d) => map.set(d.date, d));
+    parsed.dailyActivity.forEach((d) => {
+      const prev = map.get(d.date);
+      if (!prev || (d.steps || 0) >= (prev.steps || 0)) map.set(d.date, d);
+    });
     state.dailyActivity = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
   }
   if (parsed.watchWorkouts?.length) {
-    const ids = new Set(state.watchWorkouts.map((w) => w.id));
+    const wKey = (w) => `${w.date}|${String(w.title || '').toLowerCase()}|${w.durationMin || 0}`;
+    const keys = new Set(state.watchWorkouts.map(wKey));
     parsed.watchWorkouts.forEach((w) => {
-      if (!ids.has(w.id)) {
-        ids.add(w.id);
+      const k = wKey(w);
+      if (!keys.has(k)) {
+        keys.add(k);
         state.watchWorkouts.push(w);
       }
     });
+    state.watchWorkouts.sort((a, b) => a.date.localeCompare(b.date));
   }
   evaluateBadges(state);
   updateHeaderXp();
@@ -1115,11 +1147,12 @@ function setupEvents() {
     let xpEarned = computeSessionXpPreview();
     if (hadProgressUp) xpEarned += 30;
 
-    state.workoutHistory.push({
+    const workoutEntry = {
       id: `vg-${Date.now()}`,
       date: todayKey(),
       dayId: activeSession.dayId,
       title: activeSession.title,
+      durationMin: Math.max(15, Math.round((Date.now() - activeSession.startedAt) / 60000)),
       completedSets: doneSets,
       didGreenZone,
       didElliptical: activeSession.ellipticalDone,
@@ -1130,7 +1163,8 @@ function setupEvents() {
       exercises: activeSession.exercises
         .map((ex) => ({ id: ex.id, name: ex.matrixName, feeling: ex.feeling || 'just', sets: ex.sets.filter((s) => s.done) }))
         .filter((ex) => ex.sets.length > 0)
-    });
+    };
+    state.workoutHistory.push(workoutEntry);
 
     // Bonus semana perfecta 3/3 (una vez por semana ISO)
     const weekly = getWeeklyStats(state);
@@ -1158,6 +1192,21 @@ function setupEvents() {
     activeSession = null;
     saveState();
     updateHeaderXp();
+
+    // Auto-envío silencioso al Google Sheet si está configurado
+    if (isValidAppsScriptUrl(state.cloudSyncUrl)) {
+      pushToCloudSheet(state.cloudSyncUrl, {
+        heightCm: state.profile.heightCm,
+        workouts: [{
+          date: workoutEntry.date,
+          title: workoutEntry.title,
+          isGymSession: true,
+          durationMin: workoutEntry.durationMin,
+          calories: (doneSets * 14) + (workoutEntry.didElliptical ? (workoutEntry.ellipticalMin || 30) * 9 : 0),
+          source: 'BermeFit App'
+        }]
+      }).then(() => showToast('☁️ Sesión enviada a tu Google Sheet.')).catch(() => {});
+    }
 
     // Celebración!
     document.getElementById('celeb-subtitle').textContent =
@@ -1192,6 +1241,21 @@ function setupEvents() {
     });
   });
 
+  // Helper para enviar automáticamente un nuevo pesaje al Google Sheet si está conectado
+  function autoPushMeasurement(entry) {
+    if (!isValidAppsScriptUrl(state.cloudSyncUrl)) return;
+    pushToCloudSheet(state.cloudSyncUrl, {
+      heightCm: state.profile.heightCm,
+      measurements: [entry]
+    })
+      .then(() => {
+        const stEl = document.getElementById('cloud-sync-status');
+        if (stEl) stEl.textContent = `☁️ Último pesaje (${entry.weightKg} kg) enviado automáticamente a tu Google Sheet.`;
+        showToast('☁️ Pesaje guardado también en tu Google Sheet.');
+      })
+      .catch(() => {});
+  }
+
   // Pesaje manual (+30 XP)
   document.getElementById('manual-measurement-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1202,13 +1266,14 @@ function setupEvents() {
     const waterPct = document.getElementById('m-water').value ? Number(document.getElementById('m-water').value) : null;
     const visceralFat = document.getElementById('m-visceral').value ? Math.round(Number(document.getElementById('m-visceral').value)) : null;
 
-    state.measurements.push({
+    const entry = {
       id: `man-${Date.now()}`,
       date: document.getElementById('m-date').value || todayKey(),
       weightKg: Number(weightKg.toFixed(1)),
       bodyFatPct, muscleMassKg, waterPct, visceralFat,
       source: 'Manual / Zepp Life'
-    });
+    };
+    state.measurements.push(entry);
     if (bodyFatPct) state.profile.estimatedBodyFatPct = bodyFatPct;
     state.gamification.xp += 30;
     evaluateBadges(state);
@@ -1217,6 +1282,7 @@ function setupEvents() {
     e.target.reset();
     renderProgreso();
     showToast(`Pesaje de ${weightKg.toFixed(1)} kg guardado (+30 XP).`);
+    autoPushMeasurement(entry);
   });
 
   document.getElementById('measurement-history-list').addEventListener('click', (e) => {
@@ -1254,6 +1320,53 @@ function setupEvents() {
     renderNutricion();
   });
 
+  // Conexión Automática 2 vías con Google Sheet (Apps Script Web App)
+  const cloudSt = document.getElementById('cloud-sync-status');
+  const cloudInput = document.getElementById('cloud-sync-url');
+  if (cloudInput && state.cloudSyncUrl) {
+    cloudInput.value = state.cloudSyncUrl;
+    if (cloudSt && isValidAppsScriptUrl(state.cloudSyncUrl)) {
+      cloudSt.textContent = '✓ Auto-envío activo: cada pesaje Bluetooth y cada entreno se guardan solos en tu Google Sheet.';
+    }
+  }
+  document.getElementById('btn-copy-apps-script').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(APPS_SCRIPT_CODE);
+      if (cloudSt) cloudSt.textContent = '📋 Código Apps Script copiado. Pégalo en tu Google Sheet → Extensiones → Apps Script.';
+      showToast('Código Apps Script copiado al portapapeles.');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = APPS_SCRIPT_CODE;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Código Apps Script copiado.');
+    }
+  });
+  document.getElementById('btn-cloud-sync-now').addEventListener('click', async () => {
+    const rawUrl = (cloudInput?.value || '').trim();
+    if (!isValidAppsScriptUrl(rawUrl)) {
+      if (cloudSt) cloudSt.textContent = 'Pega una URL válida de Google Apps Script (empieza por https://script.google.com/macros/s/.../exec).';
+      return;
+    }
+    state.cloudSyncUrl = rawUrl;
+    saveState();
+    if (cloudSt) cloudSt.textContent = '☁️ Sincronizando ida y vuelta con tu Google Sheet Health Data Export...';
+    try {
+      const res = await syncAllWithCloudSheet(rawUrl, state);
+      mergeImportedData(res.pulled);
+      const msg = `☁️ ¡Sincronizado! ${res.pulled.measurements.length} pesajes, ${res.pulled.dailyActivity.length} días de pasos y ${res.pulled.watchWorkouts.length} entrenos en tu móvil (+${res.pushed.addedMeasurements || 0} pesajes subidos al Sheet).`;
+      if (cloudSt) cloudSt.textContent = msg;
+      showToast(msg);
+      currentProgressSubtab = 'evolucion';
+      switchView('progreso');
+    } catch (err) {
+      if (cloudSt) cloudSt.textContent = err.message || 'No se pudo conectar con Apps Script. Verifica acceso: "Cualquier usuario".';
+      showToast('Error al sincronizar con el Google Sheet.');
+    }
+  });
+
   // Dispositivos BLE
   const scaleSt = document.getElementById('scale-status');
   document.getElementById('btn-scale-gatt').addEventListener('click', async () => {
@@ -1286,7 +1399,9 @@ function setupEvents() {
 
   document.getElementById('btn-save-scale-reading').addEventListener('click', () => {
     if (!pendingScaleReading) return;
-    state.measurements.push({ ...pendingScaleReading });
+    const saved = { ...pendingScaleReading };
+    state.measurements.push(saved);
+    if (saved.bodyFatPct) state.profile.estimatedBodyFatPct = saved.bodyFatPct;
     state.gamification.xp += 30;
     evaluateBadges(state);
     saveState();
@@ -1294,6 +1409,7 @@ function setupEvents() {
     pendingScaleReading = null;
     document.getElementById('scale-live-result').style.display = 'none';
     showToast('Pesaje de báscula guardado (+30 XP).');
+    autoPushMeasurement(saved);
     currentProgressSubtab = 'evolucion';
     switchView('progreso');
   });

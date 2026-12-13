@@ -284,7 +284,7 @@
             </div>
             <span class="tag tag-accent tabular" id="zepp-score-tag">Composición corporal</span>
           </div>
-          <div class="grid-4" id="zepp-summary-grid"></div>
+          <div class="grid-kpi-6" id="zepp-summary-grid"></div>
         </article>
 
         <div class="grid-2">
@@ -442,6 +442,34 @@
           </label>
         </div>
       </div>
+
+      <article class="card" style="margin-bottom:16px;border-color:var(--accent);">
+        <div class="card-header">
+          <div>
+            <span class="tag tag-accent">☁️ Automático · 2 vías (Móvil ↔ Google Sheet)</span>
+            <h3 class="card-title" style="margin-top:8px;">Conexión Automática con tu Google Sheet (Health Data Export)</h3>
+            <p class="card-desc">Envía automáticamente cada pesaje Bluetooth y cada entreno a tu Drive para que tu Coach siempre vea tus datos al día y puedas sincronizar todo tu histórico en 1 clic.</p>
+          </div>
+        </div>
+        <div class="status-line" id="cloud-sync-status">
+          Pega la URL de tu Google Apps Script una sola vez: a partir de ahí cada pesaje y entreno se guarda automáticamente en tu Google Sheet.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <input id="cloud-sync-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;" />
+          <button class="btn btn-primary btn-sm" id="btn-cloud-sync-now">☁️ Sincronizar todo ahora</button>
+          <button class="btn btn-secondary btn-sm" id="btn-copy-apps-script">📋 Copiar código Apps Script</button>
+        </div>
+        <details class="guide-accordion">
+          <summary>Cómo activarlo una sola vez en 60 segundos (100 % privado en tu cuenta de Google)</summary>
+          <ol>
+            <li>Pulsa arriba <strong>📋 Copiar código Apps Script</strong>.</li>
+            <li>Abre tu Google Sheet <strong>Health Data Export</strong> (en PC o navegador) → menú superior <strong>Extensiones → Apps Script</strong>.</li>
+            <li>Borra el contenido por defecto, pega el código y pulsa guardar (icono disquete).</li>
+            <li>Pulsa <strong>Implementar → Nueva implementación</strong> → Tipo: <strong>Aplicación web</strong> → Ejecutar como: <strong>Yo</strong> → Quién tiene acceso: <strong>Cualquier usuario</strong> → <strong>Implementar</strong> y acepta el permiso.</li>
+            <li>Copia la <strong>URL de la aplicación web</strong> (<code>https://script.google.com/macros/s/.../exec</code>), pégala arriba y pulsa <strong>☁️ Sincronizar todo ahora</strong>.</li>
+          </ol>
+        </details>
+      </article>
 
       <div class="grid-2">
         <article class="card">

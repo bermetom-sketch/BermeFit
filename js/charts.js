@@ -50,7 +50,8 @@ export function renderRecompChart(canvas, measurements) {
     return;
   }
 
-  const pad = { top: 28, right: 54, bottom: 32, left: 48 };
+  const isNarrow = width < 380;
+  const pad = { top: isNarrow ? 42 : 34, right: 44, bottom: 30, left: 44 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -80,26 +81,34 @@ export function renderRecompChart(canvas, measurements) {
     const wVal = (wMax - ((wMax - wMin) / 4) * i).toFixed(1);
     ctx.fillStyle = colors.muted;
     ctx.textAlign = 'right';
-    ctx.fillText(`${wVal}`, pad.left - 8, y + 4);
+    ctx.fillText(`${wVal}`, pad.left - 6, y + 4);
 
     if (muscles.length) {
       const mVal = (mMax - ((mMax - mMin) / 4) * i).toFixed(1);
       ctx.fillStyle = colors.primary;
       ctx.textAlign = 'left';
-      ctx.fillText(`${mVal}`, width - pad.right + 8, y + 4);
+      ctx.fillText(`${mVal}`, width - pad.right + 6, y + 4);
     }
   }
 
-  // Etiquetas eje X (YY-MM si hay varios años, MM-DD en el mismo año)
+  // Etiquetas eje X sin solapamientos en móvil ni escritorio
   ctx.fillStyle = colors.muted;
+  ctx.font = '11px Inter, system-ui, sans-serif';
   ctx.textAlign = 'center';
   const multiYear = sorted.length > 1 && sorted[0].date.slice(0, 4) !== sorted[sorted.length - 1].date.slice(0, 4);
-  const step = Math.max(1, Math.ceil(sorted.length / 6));
+  const maxXLabels = Math.max(2, Math.floor(plotW / 54));
+  const step = Math.max(1, Math.ceil((sorted.length - 1) / Math.max(1, maxXLabels - 1)));
   const dotRadius = sorted.length > 24 ? 2.6 : 4;
+  let lastLabelX = -999;
   sorted.forEach((d, i) => {
-    if (i % step === 0 || i === sorted.length - 1) {
+    const isLast = i === sorted.length - 1;
+    if (i === 0 || isLast || i % step === 0) {
+      const x = xAt(i);
+      if (!isLast && x - lastLabelX < 44) return;
+      if (isLast && x - lastLabelX < 36 && sorted.length > 2) return;
       const label = multiYear ? d.date.slice(2, 7) : d.date.slice(5);
-      ctx.fillText(label, xAt(i), height - 10);
+      ctx.fillText(label, x, height - 8);
+      lastLabelX = x;
     }
   });
 
@@ -156,15 +165,29 @@ export function renderRecompChart(canvas, measurements) {
     });
   }
 
-  // Leyenda superior limpia
+  // Leyenda superior limpia y responsiva (nunca se solapa en móvil)
   ctx.font = '600 11px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = colors.secondary;
-  ctx.fillText('● Peso total (kg · eje izq.)', pad.left, 14);
-  if (muscles.length) {
+  const weightLegend = isNarrow ? '● Peso (kg · izq.)' : '● Peso total (kg · eje izq.)';
+  const muscleLegend = isNarrow ? '● Músculo (kg · der.)' : '● Masa muscular (kg · eje der.)';
+  const wWidth = ctx.measureText(weightLegend).width;
+  const mWidth = muscles.length ? ctx.measureText(muscleLegend).width : 0;
+
+  if (muscles.length && (wWidth + mWidth + 16 > width - 16)) {
+    // 2 líneas apiladas si la pantalla es muy estrecha
+    ctx.textAlign = 'left';
+    ctx.fillStyle = colors.secondary;
+    ctx.fillText(weightLegend, pad.left, 13);
     ctx.fillStyle = colors.primary;
-    ctx.textAlign = 'right';
-    ctx.fillText('● Masa muscular (kg · eje der.)', width - pad.right, 14);
+    ctx.fillText(muscleLegend, pad.left, 28);
+  } else {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = colors.secondary;
+    ctx.fillText(weightLegend, pad.left, 16);
+    if (muscles.length) {
+      ctx.fillStyle = colors.primary;
+      ctx.textAlign = 'right';
+      ctx.fillText(muscleLegend, width - pad.right, 16);
+    }
   }
 }
 
@@ -185,11 +208,11 @@ export function renderActivityChart(canvas, dailyActivity, goalSteps = 8500) {
     ctx.fillStyle = colors.muted;
     ctx.font = '13px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Importa un CSV de Samsung Health o carga la muestra para ver tus pasos.', width / 2, height / 2);
+    ctx.fillText('Importa un CSV de Samsung Health o sincroniza tu Sheet para ver tus pasos.', width / 2, height / 2);
     return;
   }
 
-  const pad = { top: 24, right: 16, bottom: 30, left: 46 };
+  const pad = { top: 26, right: 14, bottom: 30, left: 42 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -211,10 +234,11 @@ export function renderActivityChart(canvas, dailyActivity, goalSteps = 8500) {
   ctx.fillStyle = colors.primary;
   ctx.font = '600 11px Inter, system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`Meta ${goalSteps.toLocaleString('es-ES')}`, width - pad.right, goalY - 6);
+  ctx.fillText(`Meta ${goalSteps.toLocaleString('es-ES')}`, width - pad.right, Math.max(14, goalY - 6));
 
   const slotW = plotW / items.length;
-  const barW = Math.min(34, slotW * 0.56);
+  const barW = Math.min(34, Math.max(8, slotW * 0.56));
+  const labelEvery = Math.max(1, Math.ceil(items.length / Math.max(4, Math.floor(plotW / 42))));
 
   items.forEach((d, i) => {
     const x = pad.left + slotW * i + (slotW - barW) / 2;
@@ -229,14 +253,17 @@ export function renderActivityChart(canvas, dailyActivity, goalSteps = 8500) {
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    ctx.fillStyle = colors.muted;
-    ctx.font = '11px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(d.date.slice(5), x + barW / 2, height - 10);
+    if (i % labelEvery === 0 || i === items.length - 1) {
+      ctx.fillStyle = colors.muted;
+      ctx.font = '11px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.date.slice(5), x + barW / 2, height - 10);
+    }
   });
 
   // Etiquetas eje Y
   ctx.fillStyle = colors.muted;
+  ctx.font = '11px Inter, system-ui, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText(`${Math.round(maxSteps / 1000)}k`, pad.left - 8, pad.top + 8);
   ctx.fillText('0', pad.left - 8, pad.top + plotH + 4);

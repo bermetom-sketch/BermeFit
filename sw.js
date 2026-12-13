@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bermefit-v8';
+const CACHE_NAME = 'bermefit-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './js/gamification.js',
   './js/ble-devices.js',
   './js/importers.js',
+  './js/cloud-sync.js',
   './js/charts.js',
   './js/app.js',
   './assets/exercises/ab_crunch_1.webp',
