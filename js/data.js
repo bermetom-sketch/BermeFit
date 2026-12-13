@@ -425,30 +425,30 @@ export const WORKOUT_SPLITS = {
 };
 
 export const PROTEIN_PRESETS = [
-  { label: 'Menú Colevisa (carne/pescado)', grams: 38 },
-  { label: 'Pre-gym 17:30 (yogur prot./batido)', grams: 25 },
-  { label: 'Cena proteica (pescado/pollo 200g)', grams: 42 },
+  { label: 'Post-gym 07:30 (batido / yogur prot.)', grams: 30 },
+  { label: 'Menú Colevisa 12:30 (carne/pescado)', grams: 40 },
+  { label: 'Cortafuegos 18:00 (yogur prot. / queso)', grams: 24 },
+  { label: 'Cena rápida (pescado/pollo 200g)', grams: 42 },
   { label: 'Tortilla 3 huevos + atún/pavo', grams: 34 },
-  { label: 'Batido Whey / Queso batido', grams: 30 },
-  { label: 'Desayuno / media mañana proteico', grams: 22 }
+  { label: 'Media mañana 10:00 (pavo / atún)', grams: 22 }
 ];
 
 export const COACHING_TIPS = [
   {
-    title: '¡Tus datos de 2026 demuestran que ya tienes el hábito ganado!',
-    body: 'Llevas 108 sesiones de gimnasio y una media real de 8.775 pasos/día este año, con una masa muscular muy sólida de 77,2 kg. Solo falta afinar hidratación, proteína y ritmo en elíptica.'
+    title: 'Entrenar a las 06:00 AM tiene un mérito brutal — ¡pero dale proteína al salir!',
+    body: 'Ir solo con el café de las 05:30 está genial si te sienta bien, pero esperar hasta las 12:30 sin comer deja al músculo 5,5 h vacío. Mete 1 batido o yogur proteico a las 07:30 al salir.'
   },
   {
-    title: 'Truco de oro a las 17:30 antes de ir al gimnasio',
-    body: 'Como comes a las 12:30 en Colevisa, llegar al gym a las 18:00 solo con café te hace llegar con demasiada hambre a la cena. Añade 1 yogur proteico / batido + 1 plátano o manzana junto al café.'
+    title: 'El truco «cortafuegos» de las 18:00 para no arrasar la cena',
+    body: 'De Colevisa (12:30) a la cena pasan 8 horas. Un yogur proteico o queso fresco batido a las 18:00 corta el hambre voraz de las 21:00 y te ahorra 500–800 kcal sin esfuerzo.'
   },
   {
-    title: 'Sube 1–2 puntos la resistencia en la elíptica con tu podcast',
-    body: 'Tu pulso medio en 2026 ha estado en 114 bpm. Acercarte a 125–138 bpm (Zona 2 cómoda) dispara la quema de grasa visceral sin dejar de disfrutar tu episodio.'
+    title: 'Regla del fin de semana: 2 comidas libres, 4 cuidadas',
+    body: 'Disfruta 2 comidas sociales o caprichos el finde sin culpa, pero mantén las otras 4 sencillas (proteína + verdura) y cambia cervezas/refrescos por agua con gas, 0,0 o Zero.'
   },
   {
-    title: 'Tus dos palancas más rápidas según la báscula: Agua (43,4%) y Proteína (14,2%)',
-    body: 'Vaso grande al levantarte, botella en la mesa del trabajo y 750 ml en el gym te acercan a 3,3 L/día, mejoran energía y reducen la sensación de hambre por la noche.'
+    title: 'Sube 1–2 puntos la resistencia en la elíptica de las 06:30',
+    body: 'En 2026 tu pulso medio en el gym fue 114 bpm. Acercarte a 125–138 bpm (Zona 2 cómoda) mientras escuchas tu podcast multiplica la quema de grasa visceral (18).'
   }
 ];
 
