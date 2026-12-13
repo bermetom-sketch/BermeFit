@@ -39,6 +39,13 @@
         <span id="live-hr-pill" class="live-hr-badge hidden tabular" aria-live="polite">
           ♥ <span id="live-hr-bpm">--</span> bpm · <span id="live-hr-zone">Z2</span>
         </span>
+        <button class="icon-btn hidden" id="header-cloud-sync-btn" title="Sincronizar ahora con tu Google Sheet" aria-label="Sincronizar con Google Sheet">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25" />
+            <polyline points="8 16 12 12 16 16" />
+            <line x1="12" y1="12" x2="12" y2="21" />
+          </svg>
+        </button>
         <button class="xp-pill tabular" id="header-xp-pill" title="Ver tu nivel y medallas">
           Nv. <span id="header-level">1</span> · <span id="header-xp">150</span> XP
         </button>
@@ -117,8 +124,8 @@
           </div>
         </article>
         <article class="kpi-card">
-          <div class="kpi-label">Proteína hoy (14,5% BIA)</div>
-          <div class="kpi-value tabular" id="kpi-protein">0 / 174 g</div>
+          <div class="kpi-label">Proteína hoy (prioridad)</div>
+          <div class="kpi-value tabular" id="kpi-protein">0 / 175 g</div>
           <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" id="kpi-protein-bar" style="width:0%"></div></div>
         </article>
       </div>
@@ -160,7 +167,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Suma rápida de proteína</h2>
-                <p class="card-desc">Toca lo que comas para subir tu 14,5% de proteína corporal</p>
+                <p class="card-desc">Toca cada comida (Colevisa, pre-gym 17:30, cena) para proteger tus 77 kg de músculo</p>
               </div>
               <button class="btn btn-subtle btn-sm" id="btn-reset-protein">Reset</button>
             </div>
@@ -194,7 +201,10 @@
 
       <div class="order-switch-bar">
         <span id="order-label"><strong>Orden sugerido:</strong> 1.º Máquinas Matrix y Zona Verde (~22 min) → 2.º Elíptica + Podcast de premio (30 min)</span>
-        <button class="btn btn-secondary btn-sm" id="btn-toggle-order">Invertir orden</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm wake-btn" id="btn-wake-lock" title="Evita que se apague la pantalla del móvil en el gimnasio">☀️ Pantalla activa</button>
+          <button class="btn btn-secondary btn-sm" id="btn-toggle-order">Invertir orden</button>
+        </div>
       </div>
 
       <details class="guide-accordion" style="margin:0 0 14px;background:var(--surface);">
@@ -232,6 +242,9 @@
         </div>
 
         <button class="btn btn-primary" id="finish-workout-btn">Terminar y cobrar XP</button>
+        <div class="session-progress-bar" aria-label="Progreso de series de la sesión">
+          <div class="session-progress-fill" id="session-progress-fill" style="width:0%"></div>
+        </div>
       </div>
 
       <!-- Contenedor ordenado dinámicamente: bloque fuerza + bloque elíptica -->
@@ -390,14 +403,14 @@
             <div class="kpi-value tabular" id="nutri-target-kcal">2.600 kcal / día</div>
             <div class="kpi-meta tabular" id="nutri-bmr-tdee"></div>
             <div class="macro-grid">
-              <div class="macro-box"><span class="kpi-label">Proteína</span><strong class="tabular" id="macro-protein">174 g</strong><span class="kpi-meta">Subir de 14,5% BIA</span></div>
-              <div class="macro-box"><span class="kpi-label">Carbos</span><strong class="tabular" id="macro-carbs">305 g</strong><span class="kpi-meta">Energía diaria</span></div>
+              <div class="macro-box"><span class="kpi-label">Proteína</span><strong class="tabular" id="macro-protein">175 g</strong><span class="kpi-meta">Subir de 14,2% BIA</span></div>
+              <div class="macro-box"><span class="kpi-label">Carbos</span><strong class="tabular" id="macro-carbs">275 g</strong><span class="kpi-meta">Energía diaria</span></div>
               <div class="macro-box"><span class="kpi-label">Grasas</span><strong class="tabular" id="macro-fat">69 g</strong><span class="kpi-meta">Salud hormonal</span></div>
             </div>
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
               <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:600;margin-bottom:6px;">
-                <span>Agua hoy (Objetivo: subir ese 44,1% de Zepp Life)</span>
-                <span class="tabular" id="water-readout">0.0 / 3.2 L</span>
+                <span>Agua hoy (Objetivo: subir ese 43,4% hacia &gt; 50%)</span>
+                <span class="tabular" id="water-readout">0.0 / 3.3 L</span>
               </div>
               <div class="progress-track"><div class="progress-fill" id="water-bar" style="width:0%"></div></div>
               <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;">
@@ -412,8 +425,40 @@
         <article class="card section-gap">
           <div class="card-header">
             <div>
+              <h3 class="card-title">Tu plan práctico de comidas (Colevisa 12:30 · Pre-gym 17:30 · Cena)</h3>
+              <p class="card-desc">Diseñado para tu horario real: llegar a ~170–175 g de proteína, proteger tus 77 kg de músculo y bajar la grasa visceral (18) sin pasar hambre.</p>
+            </div>
+            <span class="tag tag-accent">~2.450–2.550 kcal</span>
+          </div>
+          <div class="meal-guide-grid">
+            <div class="meal-card">
+              <span class="tag">08:00–10:30 · Mañana (~25–35 g prot.)</span>
+              <h4>Desayuno o media mañana sencillo</h4>
+              <p>Si tienes hambre: café + tostada integral con pavo/jamón serrano o atún, o 2 huevos / queso fresco batido 0% + fruta. Si prefieres no desayunar fuerte, mete al menos 1 yogur proteico o batido (25–30 g) a media mañana + 500 ml de agua.</p>
+            </div>
+            <div class="meal-card">
+              <span class="tag tag-amber">12:30 · Menú Colevisa (~45–55 g prot.)</span>
+              <h4>Regla fácil del menú de empresa</h4>
+              <p><strong>1.º:</strong> elige verdura, ensalada completa, crema o legumbre (mejor que pasta/arroz todos los días). <strong>2.º:</strong> siempre carne magra, pollo, pavo o pescado a la plancha/horno (evita rebozados y salsas). <strong>Guarnición:</strong> verdura/ensalada en vez de patatas fritas. <strong>Bebida y postre:</strong> agua + fruta o yogur natural (sin pan o 1 rebanada pequeña).</p>
+            </div>
+            <div class="meal-card">
+              <span class="tag tag-info">17:30 · Café + Pre-gym (~25–30 g prot.)</span>
+              <h4>¡La toma clave que evita atracones!</h4>
+              <p>Entre las 12:30 y el gym pasan 5 horas. Junto a tu café añade <strong>1 yogur proteico / queso batido / batido Whey (25–30 g prot.) + 1 fruta</strong> (plátano o manzana). Rendirás mucho mejor en Matrix y no llegarás con hambre voraz a casa.</p>
+            </div>
+            <div class="meal-card">
+              <span class="tag tag-accent">20:30 · Cena en casa (~50–60 g prot.)</span>
+              <h4>Proteína protagonista + verdura + poco carbo</h4>
+              <p>Base grande de verdura (ensalada, salteado, brócoli, calabacín, gazpacho) + ración generosa de proteína: <strong>200–250 g de pescado, pollo, pavo, ternera magra o tortilla de 3 huevos + 1 lata de atún</strong>. Añade 1 cucharada de AOVE. Días de gimnasio puedes sumar 1 patata cocida/asada mediana.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="card section-gap">
+          <div class="card-header">
+            <div>
               <h3 class="card-title">Zonas de Frecuencia Cardíaca para tu Elíptica + Galaxy Watch Ultra</h3>
-              <p class="card-desc">Mantente en Zona 2 mientras escuchas tu podcast para quemar grasa visceral con comodidad</p>
+              <p class="card-desc">En 2026 tu media en el gym fue 114 bpm: sube 1–2 puntos la resistencia para rodar en Zona 2 (131–143 bpm) y atacar la grasa visceral</p>
             </div>
             <span class="tag tag-info tabular" id="max-hr-tag">FC Máx est.: 177 bpm</span>
           </div>
@@ -583,6 +628,14 @@
       <div id="celeb-badges" style="margin-top:12px;font-size:0.84rem;"></div>
       <button class="btn btn-primary" id="celeb-close-btn" style="width:100%;margin-top:16px;">¡Genial, ver mi progreso!</button>
     </div>
+  </div>
+
+  <!-- Pastilla flotante de descanso siempre visible durante la sesión -->
+  <div class="floating-rest-bar" id="floating-rest-bar" role="status" aria-live="polite">
+    <span style="font-size:0.78rem;opacity:0.85;">⏱️ Descanso</span>
+    <span class="floating-rest-time tabular" id="floating-rest-display">01:15</span>
+    <button type="button" class="floating-rest-btn" id="floating-rest-plus">+15s</button>
+    <button type="button" class="floating-rest-btn" id="floating-rest-skip">Saltar</button>
   </div>
 
   <canvas id="confetti-canvas"></canvas>

@@ -7,20 +7,20 @@ export const DEFAULT_PROFILE = {
   sex: 'male',
   age: 44,
   heightCm: 189,
-  startWeightKg: 130.4,
+  startWeightKg: 134.1,
   targetWeightKg: 112.0,
-  estimatedBodyFatPct: 38.1,
-  muscleMassKg: 76.56,
-  boneMassKg: 4.12,
-  waterPct: 44.1,
-  proteinPct: 14.5,
-  visceralFat: 17,
+  estimatedBodyFatPct: 39.2,
+  muscleMassKg: 77.2,
+  boneMassKg: 4.3,
+  waterPct: 43.4,
+  proteinPct: 14.2,
+  visceralFat: 18,
   bodyScore: 45,
   bodyAge: 69,
-  activityLevel: 1.38, // 3 días gym (elíptica + fuerza) + vida diaria
-  deficitKcal: 450, // Déficit cómodo y sostenible para perder peso sin agobio
-  dailyStepsGoal: 7500,
-  waterGoalLiters: 3.2, // Prioridad: subir ese 44,1% de agua corporal
+  activityLevel: 1.38, // 3 días gym + ~8.500 pasos/día
+  deficitKcal: 500, // Déficit cómodo (~2.550 kcal/día) para bajar visceral sin hambre
+  dailyStepsGoal: 8500, // Acorde a tu media real de 2026 (8.775 pasos/día)
+  waterGoalLiters: 3.3, // Prioridad: subir ese 43,4% de agua corporal
   restingHr: 63,
   weeklyGoalDays: 3,
   preferStrengthFirst: true, // Sugerido: 22 min fuerza primero, luego 30 min elíptica con podcast de premio
@@ -425,30 +425,30 @@ export const WORKOUT_SPLITS = {
 };
 
 export const PROTEIN_PRESETS = [
-  { label: 'Batido Whey / Proteína', grams: 30 },
-  { label: 'Pollo / Pavo (200g)', grams: 44 },
-  { label: '3 Huevos + claras', grams: 32 },
-  { label: 'Pescado / Atún (200g)', grams: 40 },
-  { label: 'Queso fresco batido / Yogur proteico', grams: 24 },
-  { label: 'Lomo / Ternera magra (200g)', grams: 42 }
+  { label: 'Menú Colevisa (carne/pescado)', grams: 38 },
+  { label: 'Pre-gym 17:30 (yogur prot./batido)', grams: 25 },
+  { label: 'Cena proteica (pescado/pollo 200g)', grams: 42 },
+  { label: 'Tortilla 3 huevos + atún/pavo', grams: 34 },
+  { label: 'Batido Whey / Queso batido', grams: 30 },
+  { label: 'Desayuno / media mañana proteico', grams: 22 }
 ];
 
 export const COACHING_TIPS = [
   {
-    title: '¡Tus datos reales de Zepp Life tienen una MUY buena noticia!',
-    body: 'Entre el 2 de marzo y el 29 de abril bajaste 1,40 kg y 1,22 kg fueron pura grasa, manteniendo 76,56 kg de masa muscular ("Bueno"). Tu año de gimnasio ya está funcionando.'
+    title: '¡Tus datos de 2026 demuestran que ya tienes el hábito ganado!',
+    body: 'Llevas 108 sesiones de gimnasio y una media real de 8.775 pasos/día este año, con una masa muscular muy sólida de 77,2 kg. Solo falta afinar hidratación, proteína y ritmo en elíptica.'
   },
   {
-    title: 'Truco de oro para disfrutar más el VivaGym',
-    body: 'Prueba a hacer los 20–22 min de máquinas Matrix PRIMERO (cuando estás fresco) y dejar tus 30 min de elíptica + podcast para el final como recompensa relajada.'
+    title: 'Truco de oro a las 17:30 antes de ir al gimnasio',
+    body: 'Como comes a las 12:30 en Colevisa, llegar al gym a las 18:00 solo con café te hace llegar con demasiada hambre a la cena. Añade 1 yogur proteico / batido + 1 plátano o manzana junto al café.'
   },
   {
-    title: 'Dos objetivos fáciles según tu Xiaomi Scale 2: Agua (44,1%) y Proteína (14,5%)',
-    body: 'Beber un vaso grande de agua al levantarte y llevar una botella de 750 ml al gimnasio ya te acerca a tus 3,2 L diarios y mejora energía, recuperación y sensación de saciedad.'
+    title: 'Sube 1–2 puntos la resistencia en la elíptica con tu podcast',
+    body: 'Tu pulso medio en 2026 ha estado en 114 bpm. Acercarte a 125–138 bpm (Zona 2 cómoda) dispara la quema de grasa visceral sin dejar de disfrutar tu episodio.'
   },
   {
-    title: 'No hace falta que te encante el deporte para ganar salud',
-    body: 'Tu objetivo no es competir: es tener una espalda sin dolores, piernas fuertes para cualquier plan y bajar poco a poco la grasa visceral de 17 hacia menos de 12. 3 días bien hechos bastan.'
+    title: 'Tus dos palancas más rápidas según la báscula: Agua (43,4%) y Proteína (14,2%)',
+    body: 'Vaso grande al levantarte, botella en la mesa del trabajo y 750 ml en el gym te acercan a 3,3 L/día, mejoran energía y reducen la sensación de hambre por la noche.'
   }
 ];
 
