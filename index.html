@@ -147,8 +147,11 @@
             <ul class="exercise-preview-list" id="today-exercise-preview"></ul>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);">
-            <span style="font-size:0.8rem;color:var(--text-muted);">¿Día cansado o sin ganas?</span>
-            <button class="btn btn-secondary btn-sm" id="btn-mode-express">Activar Modo Express (15 min)</button>
+            <span style="font-size:0.8rem;color:var(--text-muted);">¿Martes/Jueves activo o día cansado?</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn btn-secondary btn-sm" id="btn-mode-cardio-bonus">🎧 Día Bonus: Solo Elíptica</button>
+              <button class="btn btn-subtle btn-sm" id="btn-mode-express">Modo Express (15 min)</button>
+            </div>
           </div>
         </article>
 
@@ -208,7 +211,7 @@
         </div>
       </div>
 
-      <details class="guide-accordion" style="margin:0 0 14px;background:var(--surface);">
+      <details class="guide-accordion" id="weight-progression-guide" style="margin:0 0 14px;background:var(--surface);">
         <summary>💡 ¿Cuándo tengo que subir el peso? (Regla fácil + truco de las máquinas Matrix)</summary>
         <ol style="margin-top:8px;">
           <li><strong>Regla del 3×12 cómodo:</strong> cuando completes tus 3 series llegando a <strong>12 repeticiones con buena técnica</strong> (sintiendo que aún podrías hacer 2 más), marca <strong>🟢 Fácil</strong> abajo de la máquina.</li>
@@ -221,7 +224,7 @@
       <div class="session-sticky">
         <div class="session-metrics">
           <div>
-            <span class="session-stat-label">Series</span>
+            <span class="session-stat-label" id="session-sets-label">Series</span>
             <span class="session-stat-val tabular" id="session-sets-done">0 / 0</span>
           </div>
           <div>
@@ -234,7 +237,7 @@
           </div>
         </div>
 
-        <div class="rest-timer-box">
+        <div class="rest-timer-box" id="rest-timer-box">
           <span style="font-size:0.76rem;font-weight:600;color:var(--text-muted);">Descanso</span>
           <span class="rest-time tabular" id="rest-display">01:15</span>
           <button class="btn btn-subtle btn-sm" id="rest-toggle-btn">Iniciar</button>

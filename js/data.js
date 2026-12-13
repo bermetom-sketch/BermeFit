@@ -418,6 +418,24 @@ export const WORKOUT_SPLITS = {
       }
     ]
   },
+  vivagym_cardio_bonus: {
+    id: 'vivagym_cardio_bonus',
+    name: '🎧 Día Bonus · Solo Elíptica + Podcast (Martes / Jueves)',
+    subtitle: 'Descanso activo entre días de fuerza · Cero pesas · 35–45 min Zona 2 (130–142 bpm) disfrutando de tu podcast',
+    days: [
+      {
+        id: 'vg_cardio_bonus',
+        shortDay: 'Bonus Cardio',
+        isCardioBonus: true,
+        title: 'Día Bonus — Solo Elíptica + Podcast (Zona 2)',
+        focus: 'Descanso activo · Cero pesas · 35–45 min Zona 2 (130–142 bpm)',
+        strengthMin: 0,
+        ellipticalMin: 40,
+        whyThisCombo: 'Ideal para martes y jueves entre tus 3 días de fuerza: tus músculos y hombros descansan 48 h mientras sumas salud cardiovascular y atacas la grasa visceral sin impacto.',
+        exercises: []
+      }
+    ]
+  },
   vivagym_sin_ganas: {
     id: 'vivagym_sin_ganas',
     name: 'Modo "Hoy Cuesta Arrancar" · 15 min + Elíptica',
@@ -456,6 +474,10 @@ export const COACHING_TIPS = [
   {
     title: 'Entrenar a las 06:00 AM tiene un mérito brutal — ¡corta el ayuno a las 07:30!',
     body: 'Ir solo con el café de las 05:30 está genial, pero esperar hasta las 12:30 sin comer deja al músculo 5,5 h vacío. Tus 2 huevos duros + 1 yogur natural de proteínas + 1 naranja/manzana al salir son oro puro.'
+  },
+  {
+    title: 'Fórmula 3 + 2 entre semana (y el sueño manda siempre)',
+    body: 'Lunes, miércoles y viernes: fuerza (A, B, C) + elíptica. Martes y jueves opcionales: Día Bonus de solo elíptica + podcast (cero pesas). Si una mañana duermes poco, prioriza descansar sin culpa.'
   },
   {
     title: 'El truco «cortafuegos» de las 18:00 en bolsita térmica',

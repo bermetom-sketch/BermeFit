@@ -132,6 +132,12 @@ export function getWeeklyStats(state) {
     ...weekWorkouts.map((w) => w.date),
     ...weekWatchGym.map((w) => w.date)
   ]);
+  const isBonusEntry = (w) => Boolean(w?.isCardioBonus || w?.dayId === 'vg_cardio_bonus');
+  const bonusCardioWorkouts = weekWorkouts.filter(isBonusEntry);
+  const strengthDates = new Set([
+    ...weekWorkouts.filter((w) => !isBonusEntry(w)).map((w) => w.date),
+    ...weekWatchGym.filter((w) => !/bonus|solo el[ií]ptica/i.test(String(w.title || ''))).map((w) => w.date)
+  ]);
   const goal = state.profile.weeklyGoalDays || 3;
 
   // Calcular cuántas semanas completas (>= goal) ha logrado (BermeFit + sesiones de gimnasio del Watch)
@@ -194,6 +200,8 @@ export function getWeeklyStats(state) {
   return {
     currentWeek,
     daysDone: uniqueDays.size,
+    strengthDaysDone: strengthDates.size,
+    bonusCardioCount: bonusCardioWorkouts.length,
     goal,
     completedWeeks,
     missions

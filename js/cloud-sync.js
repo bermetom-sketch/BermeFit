@@ -282,8 +282,8 @@ export async function syncAllWithCloudSheet(syncUrl, state) {
     date: w.date,
     title: w.title || 'Sesión VivaGym (BermeFit)',
     isGymSession: true,
-    durationMin: w.durationMin || 50,
-    calories: (w.completedSets || 10) * 14 + (w.didElliptical ? (w.ellipticalMin || 30) * 9 : 0),
+    durationMin: w.durationMin || (w.isCardioBonus ? (w.ellipticalMin || 40) : 50),
+    calories: (w.completedSets ?? 0) * 14 + (w.didElliptical ? (w.ellipticalMin || 30) * 9 : 0),
     avgHr: null,
     maxHr: null,
     source: 'BermeFit App'

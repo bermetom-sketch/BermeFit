@@ -321,6 +321,18 @@ button, input, select { font-family: inherit; font-size: inherit; }
   color: var(--accent);
 }
 
+.week-bonus-pill {
+  grid-column: 1 / -1;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 /* Misiones semanales */
 .mission-list { display: flex; flex-direction: column; gap: 8px; }
 .mission-item {

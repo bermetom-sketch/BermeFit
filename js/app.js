@@ -89,6 +89,7 @@ function loadState() {
           claimedWeeklyBonuses: parsed.gamification?.claimedWeeklyBonuses || []
         },
         activeDayId: parsed.activeDayId || 'vg_dia_a',
+        savedStrengthDayId: parsed.savedStrengthDayId || 'vg_dia_a',
         theme: parsed.theme || 'light',
         tipIndex: parsed.tipIndex || 0
       };
@@ -113,6 +114,7 @@ function loadState() {
       claimedWeeklyBonuses: []
     },
     activeDayId: 'vg_dia_a',
+    savedStrengthDayId: 'vg_dia_a',
     theme: 'light',
     tipIndex: 0
   };
@@ -309,10 +311,11 @@ function initSessionForDay(dayId) {
   const day = getDayById(dayId);
   activeSession = {
     dayId: day.id,
+    isCardioBonus: Boolean(day.isCardioBonus),
     title: day.title,
     startedAt: Date.now(),
     ellipticalDone: false,
-    ellipticalMin: day.ellipticalMin || 30,
+    ellipticalMin: day.ellipticalMin || (day.isCardioBonus ? 40 : 30),
     podcastTitle: '',
     exercises: day.exercises.map((item) => {
       const guide = GUIDE_BY_ID[item.id] || {};
@@ -412,6 +415,9 @@ function startRestTimer(seconds = null) {
 
 function computeSessionXpPreview() {
   if (!activeSession) return 0;
+  if (activeSession.isCardioBonus) {
+    return activeSession.ellipticalDone ? 90 : 0;
+  }
   const doneSets = activeSession.exercises.reduce((a, ex) => a + ex.sets.filter((s) => s.done).length, 0);
   let xp = doneSets * 10;
   if (doneSets >= 3) xp += 80; // Bono completar bloque de fuerza
@@ -455,12 +461,18 @@ function renderHoy() {
     ? `Te faltan ${lvl.remaining} XP para Nivel ${lvl.next.level} · ${lvl.next.title}`
     : '¡Has alcanzado el nivel máximo BermeFit!';
 
-  document.getElementById('week-progress-tag').textContent = `${weekly.daysDone} / ${weekly.goal} días`;
+  const baseDaysDone = weekly.bonusCardioCount > 0 ? weekly.strengthDaysDone : weekly.daysDone;
+  document.getElementById('week-progress-tag').textContent = weekly.bonusCardioCount > 0
+    ? `${baseDaysDone} / ${weekly.goal} fuerza · +${weekly.bonusCardioCount} 🎧`
+    : `${weekly.daysDone} / ${weekly.goal} días`;
   const labels = ['Día A · Base', 'Día B · Espalda', 'Día C · Funcional'];
+  const bonusPill = weekly.bonusCardioCount > 0
+    ? `<div class="week-bonus-pill">🎧 +${weekly.bonusCardioCount} ${weekly.bonusCardioCount === 1 ? 'día bonus' : 'días bonus'} de Elíptica + Podcast esta semana</div>`
+    : '';
   document.getElementById('week-dots').innerHTML = labels.map((lbl, idx) => {
-    const done = idx < weekly.daysDone;
+    const done = idx < baseDaysDone;
     return `<div class="week-slot ${done ? 'done' : ''}">${done ? '✓ ' : ''}${lbl}</div>`;
-  }).join('');
+  }).join('') + bonusPill;
 
   // KPIs
   document.getElementById('kpi-weight').textContent = `${metrics.weight.toFixed(1)} kg`;
@@ -490,7 +502,9 @@ function renderHoy() {
   const day = getDayById(state.activeDayId);
   document.getElementById('today-workout-badge').textContent = `VivaGym L'Eliana · ${day.shortDay}`;
   document.getElementById('today-workout-title').textContent = day.title;
-  document.getElementById('today-workout-focus').textContent = `~${day.strengthMin} min máquinas y Zona Verde + ${day.ellipticalMin} min Elíptica con Podcast`;
+  document.getElementById('today-workout-focus').textContent = day.isCardioBonus
+    ? `Descanso activo · Cero pesas · ${day.ellipticalMin} min Elíptica suave Zona 2 + Podcast`
+    : `~${day.strengthMin} min máquinas y Zona Verde + ${day.ellipticalMin} min Elíptica con Podcast`;
   document.getElementById('today-why-combo').textContent = day.whyThisCombo;
 
   document.getElementById('today-exercise-preview').innerHTML = day.exercises.map((item) => {
@@ -549,10 +563,20 @@ function renderEntrenar() {
     </button>
   `).join('');
 
+  const isCardioBonus = Boolean(activeDay.isCardioBonus);
   const strengthFirst = state.profile.preferStrengthFirst !== false;
-  document.getElementById('order-label').innerHTML = strengthFirst
-    ? `<strong>Orden sugerido:</strong> 1.º Máquinas Matrix y Zona Verde (~${activeDay.strengthMin} min) → 2.º Elíptica + Podcast de premio (${activeDay.ellipticalMin} min)`
-    : `<strong>Tu orden habitual:</strong> 1.º Elíptica + Podcast (${activeDay.ellipticalMin} min) → 2.º Máquinas Matrix y Zona Verde (~${activeDay.strengthMin} min)`;
+  document.getElementById('order-label').innerHTML = isCardioBonus
+    ? `<strong>Descanso activo (Martes / Jueves):</strong> Cero pesas hoy · Disfruta ${activeDay.ellipticalMin} min de elíptica suave en Zona 2 (130–142 bpm) con tu podcast`
+    : (strengthFirst
+      ? `<strong>Orden sugerido:</strong> 1.º Máquinas Matrix y Zona Verde (~${activeDay.strengthMin} min) → 2.º Elíptica + Podcast de premio (${activeDay.ellipticalMin} min)`
+      : `<strong>Tu orden habitual:</strong> 1.º Elíptica + Podcast (${activeDay.ellipticalMin} min) → 2.º Máquinas Matrix y Zona Verde (~${activeDay.strengthMin} min)`);
+
+  const toggleOrderBtn = document.getElementById('btn-toggle-order');
+  if (toggleOrderBtn) toggleOrderBtn.style.display = isCardioBonus ? 'none' : '';
+  const weightGuideEl = document.getElementById('weight-progression-guide');
+  if (weightGuideEl) weightGuideEl.style.display = isCardioBonus ? 'none' : '';
+  const restBoxEl = document.getElementById('rest-timer-box');
+  if (restBoxEl) restBoxEl.style.display = isCardioBonus ? 'none' : '';
 
   if (!activeSession || activeSession.dayId !== activeDay.id) {
     initSessionForDay(activeDay.id);
@@ -564,6 +588,7 @@ function renderEntrenar() {
 
 function renderWorkoutBlocks() {
   if (!activeSession) return;
+  const isCardioBonus = Boolean(activeSession.isCardioBonus);
   let totalSets = 0;
   let doneSets = 0;
   activeSession.exercises.forEach((ex) => ex.sets.forEach((s) => {
@@ -571,11 +596,17 @@ function renderWorkoutBlocks() {
     if (s.done) doneSets++;
   }));
 
-  document.getElementById('session-sets-done').textContent = `${doneSets} / ${totalSets}`;
+  const setsLabelEl = document.getElementById('session-sets-label');
+  if (setsLabelEl) setsLabelEl.textContent = isCardioBonus ? 'Cardio' : 'Series';
+  document.getElementById('session-sets-done').textContent = isCardioBonus
+    ? (activeSession.ellipticalDone ? '1 / 1 ✓' : '0 / 1')
+    : `${doneSets} / ${totalSets}`;
   document.getElementById('session-xp-preview').textContent = `+${computeSessionXpPreview()} XP`;
   const progFill = document.getElementById('session-progress-fill');
   if (progFill) {
-    const pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+    const pct = isCardioBonus
+      ? (activeSession.ellipticalDone ? 100 : 0)
+      : (totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0);
     progFill.style.width = `${pct}%`;
   }
 
@@ -682,6 +713,14 @@ function renderWorkoutBlocks() {
     </div>
   `;
 
+  const ellipXp = isCardioBonus ? 90 : 60;
+  const ellipOptions = [20, 25, 30, 35, 40, 45, 50].map((mins) => {
+    const note = isCardioBonus && mins === 40
+      ? ' (Ideal Día Bonus)'
+      : (!isCardioBonus && mins === 30 ? ' (Tu clásico)' : '');
+    return `<option value="${mins}" ${activeSession.ellipticalMin === mins ? 'selected' : ''}>${mins} min${note}</option>`;
+  }).join('');
+
   const podcastHtml = `
     <article class="podcast-card">
       <div class="anim-box">
@@ -689,11 +728,13 @@ function renderWorkoutBlocks() {
       </div>
       <div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <span class="tag tag-amber">🎧 Tu momento favorito · +60 XP</span>
-          <span class="tag tag-info">Zona 2 en Galaxy Watch Ultra</span>
+          <span class="tag tag-amber">🎧 ${isCardioBonus ? 'Día Bonus · Descanso activo' : 'Tu momento favorito'} · +${ellipXp} XP</span>
+          <span class="tag tag-info">Zona 2 (130–142 bpm) · Watch Ultra</span>
         </div>
-        <h3 class="exercise-name">Elíptica + Podcast (${activeSession.ellipticalMin} min)</h3>
-        <p class="exercise-benefit">Ritmo cómodo donde puedas disfrutar del episodio sin ahogarte. Cero impacto articular y genial contra la grasa visceral.</p>
+        <h3 class="exercise-name">${isCardioBonus ? 'Solo Elíptica + Podcast' : 'Elíptica + Podcast'} (${activeSession.ellipticalMin} min)</h3>
+        <p class="exercise-benefit">${isCardioBonus
+          ? 'Hoy tus músculos y hombros descansan (cero pesas). Rueda cómodo en Zona 2 escuchando tu podcast: cero impacto articular y oro puro para tu salud cardiovascular y grasa visceral.'
+          : 'Ritmo cómodo donde puedas disfrutar del episodio sin ahogarte. Cero impacto articular y genial contra la grasa visceral.'}</p>
         <div class="form-grid" style="margin-top:10px;">
           <div class="field">
             <label for="podcast-input">¿Qué podcast escuchas hoy? (opcional)</label>
@@ -702,15 +743,12 @@ function renderWorkoutBlocks() {
           <div class="field">
             <label for="ellip-min-select">Minutos</label>
             <select id="ellip-min-select" class="select">
-              <option value="20" ${activeSession.ellipticalMin === 20 ? 'selected' : ''}>20 min</option>
-              <option value="25" ${activeSession.ellipticalMin === 25 ? 'selected' : ''}>25 min</option>
-              <option value="30" ${activeSession.ellipticalMin === 30 ? 'selected' : ''}>30 min (Tu clásico)</option>
-              <option value="35" ${activeSession.ellipticalMin === 35 ? 'selected' : ''}>35 min</option>
+              ${ellipOptions}
             </select>
           </div>
           <div class="field" style="justify-content:flex-end;">
             <button type="button" class="btn ${activeSession.ellipticalDone ? 'btn-primary' : 'btn-secondary'}" id="btn-toggle-elliptical">
-              ${activeSession.ellipticalDone ? '✓ Elíptica hecha (+60 XP)' : 'Marcar elíptica hecha'}
+              ${activeSession.ellipticalDone ? `✓ Elíptica hecha (+${ellipXp} XP)` : `Marcar elíptica hecha (+${ellipXp} XP)`}
             </button>
           </div>
         </div>
@@ -719,8 +757,12 @@ function renderWorkoutBlocks() {
   `;
 
   const container = document.getElementById('workout-blocks-container');
-  const strengthFirst = state.profile.preferStrengthFirst !== false;
-  container.innerHTML = strengthFirst ? (strengthHtml + podcastHtml) : (podcastHtml + strengthHtml);
+  if (isCardioBonus) {
+    container.innerHTML = podcastHtml;
+  } else {
+    const strengthFirst = state.profile.preferStrengthFirst !== false;
+    container.innerHTML = strengthFirst ? (strengthHtml + podcastHtml) : (podcastHtml + strengthHtml);
+  }
 }
 
 function renderGuiaMatrix() {
@@ -889,7 +931,9 @@ function renderProgreso() {
             <strong>${w.title}</strong>
             <div style="font-size:0.78rem;color:var(--text-muted);">
               ${w.date} · ${w.kind === 'gym'
-                ? `${w.completedSets} series${w.didElliptical ? ` · 🎧 Elíptica ${w.ellipticalMin} min` : ''}${w.podcastTitle ? ` (${w.podcastTitle})` : ''}`
+                ? (w.isCardioBonus || (w.completedSets === 0 && w.didElliptical)
+                  ? `🎧 Descanso activo · Elíptica ${w.ellipticalMin} min${w.podcastTitle ? ` (${w.podcastTitle})` : ''}`
+                  : `${w.completedSets} series${w.didElliptical ? ` · 🎧 Elíptica ${w.ellipticalMin} min` : ''}${w.podcastTitle ? ` (${w.podcastTitle})` : ''}`)
                 : `${w.durationMin} min · ${w.calories} kcal${w.avgHr ? ` · ♥ ${w.avgHr}${w.maxHr ? `/${w.maxHr}` : ''} bpm` : ''}`}
             </div>
           </div>
@@ -1085,14 +1129,32 @@ function setupEvents() {
   document.getElementById('header-xp-pill').addEventListener('click', () => { currentProgressSubtab = 'evolucion'; switchView('progreso'); });
   document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
 
+  const rememberStrengthDay = () => {
+    if (state.profile.activeSplit === 'vivagym_matrix_3' && ['vg_dia_a', 'vg_dia_b', 'vg_dia_c'].includes(state.activeDayId)) {
+      state.savedStrengthDayId = state.activeDayId;
+    }
+  };
+
   // Accesos rápidos Hoy
   document.getElementById('quick-start-workout').addEventListener('click', () => switchView('entrenar'));
   document.getElementById('hero-start-btn').addEventListener('click', () => switchView('entrenar'));
   document.getElementById('quick-open-guide').addEventListener('click', () => switchView('maquinas'));
+  document.getElementById('btn-mode-cardio-bonus')?.addEventListener('click', () => {
+    rememberStrengthDay();
+    state.profile.activeSplit = 'vivagym_cardio_bonus';
+    state.activeDayId = 'vg_cardio_bonus';
+    activeSession = null;
+    saveActiveSession();
+    saveState();
+    switchView('entrenar');
+    showToast('🎧 Día Bonus activado: cero pesas hoy, disfruta 35–45 min de elíptica Zona 2 con tu podcast.');
+  });
   document.getElementById('btn-mode-express').addEventListener('click', () => {
+    rememberStrengthDay();
     state.profile.activeSplit = 'vivagym_sin_ganas';
     state.activeDayId = 'vg_express';
     activeSession = null;
+    saveActiveSession();
     saveState();
     switchView('entrenar');
     showToast('Modo Express activado: 15 min + elíptica. ¡Mantienes el hábito sin agobio!');
@@ -1181,8 +1243,12 @@ function setupEvents() {
 
   // Entrenar
   document.getElementById('split-select').addEventListener('change', (e) => {
-    state.profile.activeSplit = e.target.value;
-    state.activeDayId = WORKOUT_SPLITS[e.target.value].days[0].id;
+    rememberStrengthDay();
+    const nextSplit = e.target.value;
+    state.profile.activeSplit = nextSplit;
+    state.activeDayId = nextSplit === 'vivagym_matrix_3'
+      ? (state.savedStrengthDayId || 'vg_dia_a')
+      : WORKOUT_SPLITS[nextSplit].days[0].id;
     activeSession = null;
     saveActiveSession();
     saveState();
@@ -1193,6 +1259,7 @@ function setupEvents() {
     const p = e.target.closest('[data-day-id]');
     if (!p) return;
     state.activeDayId = p.dataset.dayId;
+    rememberStrengthDay();
     activeSession = null;
     saveActiveSession();
     saveState();
@@ -1246,8 +1313,9 @@ function setupEvents() {
       return;
     }
     if (e.target.id === 'ellip-min-select') {
-      activeSession.ellipticalMin = Number(e.target.value) || 30;
+      activeSession.ellipticalMin = Number(e.target.value) || (activeSession.isCardioBonus ? 40 : 30);
       saveActiveSession();
+      renderWorkoutBlocks();
       return;
     }
     const inp = e.target.closest('[data-field]');
@@ -1274,7 +1342,10 @@ function setupEvents() {
       if (activeSession.ellipticalDone) vibratePhone(25);
       saveActiveSession();
       renderWorkoutBlocks();
-      if (activeSession.ellipticalDone) showToast('¡Elíptica + podcast marcada! +60 XP listos al guardar.');
+      if (activeSession.ellipticalDone) {
+        const xpLbl = activeSession.isCardioBonus ? '+90 XP' : '+60 XP';
+        showToast(`¡Elíptica + podcast marcada! ${xpLbl} listos al guardar.`);
+      }
       return;
     }
     const colBtn = e.target.closest('[data-toggle-collapse]');
@@ -1371,6 +1442,10 @@ function setupEvents() {
   // Terminar sesión y cobrar XP + confeti
   document.getElementById('finish-workout-btn').addEventListener('click', () => {
     if (!activeSession) return;
+    const isCardioBonus = Boolean(activeSession.isCardioBonus);
+    if (isCardioBonus) {
+      activeSession.ellipticalDone = true;
+    }
     const doneSets = activeSession.exercises.reduce((a, ex) => a + ex.sets.filter((s) => s.done).length, 0);
     if (doneSets === 0 && !activeSession.ellipticalDone) {
       showToast('Marca al menos una serie o tu elíptica antes de guardar la sesión.');
@@ -1385,12 +1460,18 @@ function setupEvents() {
     let xpEarned = computeSessionXpPreview();
     if (hadProgressUp) xpEarned += 30;
 
+    const elapsedMin = Math.round((Date.now() - activeSession.startedAt) / 60000);
+    const durationMin = isCardioBonus
+      ? Math.max(activeSession.ellipticalMin || 40, elapsedMin)
+      : Math.max(15, elapsedMin);
+
     const workoutEntry = {
       id: `vg-${Date.now()}`,
       date: todayKey(),
       dayId: activeSession.dayId,
+      isCardioBonus,
       title: activeSession.title,
-      durationMin: Math.max(15, Math.round((Date.now() - activeSession.startedAt) / 60000)),
+      durationMin,
       completedSets: doneSets,
       didGreenZone,
       didElliptical: activeSession.ellipticalDone,
@@ -1416,14 +1497,15 @@ function setupEvents() {
     state.gamification.xp += xpEarned;
     const newBadges = evaluateBadges(state);
 
-    // Avanzar al siguiente día de la semana (si estaba en Express, vuelve al plan 3 días)
-    if (state.profile.activeSplit === 'vivagym_sin_ganas') {
+    // Avanzar al siguiente día de fuerza (si era Día Bonus o Express, restaura exactamente tu siguiente Día A/B/C)
+    if (state.profile.activeSplit === 'vivagym_sin_ganas' || state.profile.activeSplit === 'vivagym_cardio_bonus') {
       state.profile.activeSplit = 'vivagym_matrix_3';
-      state.activeDayId = 'vg_dia_a';
+      state.activeDayId = state.savedStrengthDayId || 'vg_dia_a';
     } else {
       const split = getActiveSplit();
       const idx = split.days.findIndex((d) => d.id === activeSession.dayId);
       state.activeDayId = split.days[(idx + 1) % split.days.length].id;
+      state.savedStrengthDayId = state.activeDayId;
     }
 
     const lvlAfter = getLevelInfo(state.gamification.xp);
@@ -1451,12 +1533,15 @@ function setupEvents() {
     }
 
     // Celebración!
-    document.getElementById('celeb-subtitle').textContent =
-      `${doneSets} series completadas${didGreenZone ? ' + Zona Verde' : ''}${weekBonus ? ' · ¡SEMANA PERFECTA 3/3 (+150 XP bonus)!' : ''} · Ahora eres Nivel ${lvlAfter.level} (${lvlAfter.title}).`;
+    document.getElementById('celeb-subtitle').textContent = isCardioBonus
+      ? `🎧 Día Bonus completado: ${workoutEntry.ellipticalMin} min de Elíptica Zona 2${workoutEntry.podcastTitle ? ` (${workoutEntry.podcastTitle})` : ''} · Tus músculos descansan y tu corazón suma salud${weekBonus ? ' · ¡SEMANA PERFECTA (+150 XP bonus)!' : ''} · Ahora eres Nivel ${lvlAfter.level} (${lvlAfter.title}).`
+      : `${doneSets} series completadas${didGreenZone ? ' + Zona Verde' : ''}${weekBonus ? ' · ¡SEMANA PERFECTA 3/3 (+150 XP bonus)!' : ''} · Ahora eres Nivel ${lvlAfter.level} (${lvlAfter.title}).`;
     document.getElementById('celeb-xp').textContent = `+${xpEarned} XP ganados`;
     document.getElementById('celeb-badges').innerHTML = newBadges.length
       ? `<strong>🏅 ¡Nueva medalla desbloqueada!</strong><br/>${newBadges.map((b) => `${b.icon} ${b.title}`).join(' · ')}`
-      : `Llevas ${weekly.daysDone}/${weekly.goal} días esta semana. ¡El hábito manda!`;
+      : (weekly.bonusCardioCount > 0
+        ? `Llevas ${weekly.strengthDaysDone}/${weekly.goal} días de fuerza y +${weekly.bonusCardioCount} bonus 🎧 esta semana. ¡Brutal!`
+        : `Llevas ${weekly.daysDone}/${weekly.goal} días esta semana. ¡El hábito manda!`);
     document.getElementById('celebration-modal').classList.add('open');
     launchConfetti(document.getElementById('confetti-canvas'));
   });
