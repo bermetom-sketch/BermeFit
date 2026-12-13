@@ -674,14 +674,65 @@ function renderProgreso() {
   }
 
   document.getElementById('m-date').value = todayKey();
-  const latest = getLatestMeasurement() || {};
-  document.getElementById('zepp-score-tag').textContent = `Puntuación corporal: ${latest.bodyScore || 45} · Edad cuerpo: ${latest.bodyAge || 69}`;
+  const sortedDescM = [...state.measurements].sort((a, b) => b.date.localeCompare(a.date));
+  const latest = sortedDescM[0] || {};
+  const prevM = sortedDescM.find((m, idx) => idx > 0 && m.date !== latest.date) || sortedDescM[1] || null;
+
+  const subEl = document.getElementById('zepp-summary-subtitle');
+  if (subEl) {
+    let subText = latest.date
+      ? `Último pesaje: ${latest.date}${latest.source ? ` (${latest.source})` : ''}`
+      : 'Sin pesajes registrados todavía.';
+    if (latest.weightKg && prevM?.weightKg) {
+      const dw = latest.weightKg - prevM.weightKg;
+      const sign = dw > 0 ? '+' : '';
+      subText += ` · Vs. ${prevM.date}: ${sign}${dw.toFixed(2)} kg`;
+      if (latest.muscleMassKg && prevM.muscleMassKg) {
+        const dm = latest.muscleMassKg - prevM.muscleMassKg;
+        subText += ` · Músculo ${dm >= 0 ? '+' : ''}${dm.toFixed(2)} kg`;
+      }
+    }
+    subEl.textContent = subText;
+  }
+
+  const estProteinPct = latest.proteinPct ?? (
+    latest.bodyFatPct && latest.waterPct && latest.weightKg
+      ? Number(Math.max(10, Math.min(25, 100 - latest.bodyFatPct - latest.waterPct - (((latest.boneMassKg || 4.1) / latest.weightKg) * 100))).toFixed(1))
+      : null
+  );
+
+  const scoreTag = document.getElementById('zepp-score-tag');
+  if (scoreTag) {
+    if (latest.bodyScore) {
+      scoreTag.textContent = `Puntuación: ${latest.bodyScore} · Edad cuerpo: ${latest.bodyAge || '--'}`;
+    } else if (latest.bodyFatPct) {
+      scoreTag.textContent = `Grasa: ${latest.bodyFatPct}%${latest.boneMassKg ? ` · Ósea: ${latest.boneMassKg} kg` : ''}`;
+    } else {
+      scoreTag.textContent = latest.source || 'Xiaomi Scale 2';
+    }
+  }
 
   const zeppCards = [
-    { label: 'Peso actual', val: `${(latest.weightKg || 130.4).toFixed(1)} kg`, meta: 'Meta intermedia: bajar de 125 kg' },
-    { label: 'Masa muscular', val: `${(latest.muscleMassKg || 76.56).toFixed(2)} kg`, meta: '✓ Nivel "Bueno" en Zepp Life' },
-    { label: 'Grasa visceral', val: `${latest.visceralFat || 17}`, meta: 'Misión salud: bajar hacia < 12' },
-    { label: 'Agua / Proteína', val: `${latest.waterPct || 44.1}% / ${latest.proteinPct || 14.5}%`, meta: 'Fácil de mejorar bebiendo + agua y proteína' }
+    {
+      label: 'Peso actual',
+      val: `${(latest.weightKg || 130.4).toFixed(1)} kg`,
+      meta: latest.bodyFatPct ? `Grasa corporal: ${latest.bodyFatPct}% · Meta: < 125 kg` : 'Meta intermedia: bajar de 125 kg'
+    },
+    {
+      label: 'Masa muscular',
+      val: latest.muscleMassKg ? `${latest.muscleMassKg.toFixed(2)} kg` : '-- kg',
+      meta: latest.muscleMassKg && latest.muscleMassKg >= 76 ? '✓ Muy buena base muscular (> 76 kg)' : 'Prioridad: fuerza Matrix + proteína'
+    },
+    {
+      label: 'Grasa visceral',
+      val: latest.visceralFat ? `${latest.visceralFat}` : '--',
+      meta: 'Misión salud: bajar hacia < 12'
+    },
+    {
+      label: 'Agua / Proteína',
+      val: `${latest.waterPct ? `${latest.waterPct}%` : '--'} / ${estProteinPct ? `${estProteinPct}%` : '--'}`,
+      meta: 'Fácil de mejorar bebiendo + agua y proteína'
+    }
   ];
   document.getElementById('zepp-summary-grid').innerHTML = zeppCards.map((c) => `
     <div class="kpi-card">
@@ -798,6 +849,7 @@ function showScaleReading(decoded, bia, label) {
     muscleMassKg: bia.muscleMassKg,
     boneMassKg: bia.boneMassKg,
     waterPct: bia.waterPct,
+    proteinPct: bia.proteinPct ?? null,
     visceralFat: bia.visceralFat,
     impedance: bia.impedance,
     source: label
@@ -805,7 +857,7 @@ function showScaleReading(decoded, bia, label) {
   document.getElementById('scale-live-result').style.display = 'block';
   document.getElementById('scale-res-weight').textContent = `${bia.weightKg.toFixed(2)} kg`;
   document.getElementById('scale-res-details').textContent = bia.bodyFatPct
-    ? `Grasa ${bia.bodyFatPct}% · Músculo ${bia.muscleMassKg} kg · Agua ${bia.waterPct}% · Visceral ${bia.visceralFat}`
+    ? `Grasa ${bia.bodyFatPct}% · Músculo ${bia.muscleMassKg} kg · Agua ${bia.waterPct}% · Prot. ${bia.proteinPct ?? '--'}% · Ósea ${bia.boneMassKg} kg · Visceral ${bia.visceralFat}`
     : `IMC ${bia.bmi} · Solo peso`;
   document.getElementById('scale-res-hex').textContent = `Trama BLE 0x181B: ${decoded.rawHex}`;
 }

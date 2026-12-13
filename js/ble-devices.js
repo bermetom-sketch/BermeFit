@@ -32,6 +32,7 @@ export function computeXiaomiBIA({ weightKg, impedance, heightCm = 188, age = 35
       muscleMassKg: null,
       boneMassKg: null,
       waterPct: null,
+      proteinPct: null,
       visceralFat: null
     };
   }
@@ -74,6 +75,9 @@ export function computeXiaomiBIA({ weightKg, impedance, heightCm = 188, age = 35
   let muscleMassKg = w - (w * (bodyFatPct / 100)) - boneMassKg;
   muscleMassKg = clamp(muscleMassKg, 10, 120);
 
+  const bonePct = (boneMassKg / w) * 100;
+  const proteinPct = clamp(100 - bodyFatPct - waterPct - bonePct, 10, 26);
+
   let visceralFat;
   if (sex === 'female') {
     if (w > (13 - h * 0.5) * -1) {
@@ -103,6 +107,7 @@ export function computeXiaomiBIA({ weightKg, impedance, heightCm = 188, age = 35
     muscleMassKg: Number(muscleMassKg.toFixed(1)),
     boneMassKg: Number(boneMassKg.toFixed(1)),
     waterPct: Number(waterPct.toFixed(1)),
+    proteinPct: Number(proteinPct.toFixed(1)),
     visceralFat
   };
 }
