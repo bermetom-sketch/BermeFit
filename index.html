@@ -116,8 +116,8 @@
           <div class="kpi-meta" id="kpi-muscle-meta">Nivel "Bueno" · Objetivo conseguido</div>
         </article>
         <article class="kpi-card">
-          <div class="kpi-label">Agua hoy (Báscula: 44,1%)</div>
-          <div class="kpi-value tabular" id="kpi-water">0.0 / 3.2 L</div>
+          <div class="kpi-label" id="kpi-water-label">Agua hoy (Báscula: 43,4%)</div>
+          <div class="kpi-value tabular" id="kpi-water">0.0 / 3.3 L</div>
           <div style="display:flex;gap:6px;margin-top:6px;">
             <button class="btn btn-subtle btn-sm" data-quick-water="0.5">+500 ml</button>
             <button class="btn btn-subtle btn-sm" data-quick-water="0.25">+250 ml</button>
@@ -125,8 +125,9 @@
         </article>
         <article class="kpi-card">
           <div class="kpi-label">Proteína hoy (prioridad)</div>
-          <div class="kpi-value tabular" id="kpi-protein">0 / 175 g</div>
+          <div class="kpi-value tabular" id="kpi-protein">0 / 143 g</div>
           <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" id="kpi-protein-bar" style="width:0%"></div></div>
+          <div class="kpi-meta" id="kpi-fruit-meta">🍊 Fruta hoy: 0 / 2 piezas</div>
         </article>
       </div>
 
@@ -166,8 +167,8 @@
           <article class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Suma rápida de proteína</h2>
-                <p class="card-desc">Toca cada comida (post-gym 07:30, Colevisa, cortafuegos 18:00, cena) para proteger tus 77 kg de músculo</p>
+                <h2 class="card-title">Registro rápido de comida (1 toque)</h2>
+                <p class="card-desc">Tus tomas reales: huevos duros, yogur natural prot., Colevisa, fruta + agua y cena</p>
               </div>
               <button class="btn btn-subtle btn-sm" id="btn-reset-protein">Reset</button>
             </div>
@@ -367,23 +368,44 @@
 
       <!-- SUBTAB B: NUTRICIÓN, AGUA Y ZONAS FC -->
       <div id="subtab-nutricion" style="display:none;">
+        <!-- Registro rápido de hoy en 1 toque -->
+        <article class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Registro rápido de hoy (1 toque)</h3>
+              <p class="card-desc">Toca cada comida real del día para sumar proteína, fruta y agua al instante</p>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="tag tag-amber tabular" id="nutri-fruit-tag">🍊 Fruta: 0 / 2</span>
+              <button class="btn btn-subtle btn-sm" id="btn-reset-protein-nutri">Reset</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:600;margin-bottom:6px;">
+            <span>Proteína de hoy (protege tus 77,2 kg de músculo)</span>
+            <span class="tabular" id="nutri-protein-readout">0 / 143 g</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" id="nutri-protein-bar" style="width:0%"></div></div>
+          <div class="preset-wrap" id="nutri-protein-presets"></div>
+        </article>
+
         <div class="grid-2">
           <article class="card">
             <div class="card-header">
               <div>
                 <h3 class="card-title">Tu perfil (ajustable en cualquier momento)</h3>
-                <p class="card-desc">Pre-cargado con tus datos reales de Zepp Life y Samsung Health (130,4 kg · 189 cm · 38,1% grasa)</p>
+                <p class="card-desc">Pre-cargado con tus datos reales de Xiaomi Scale 2 y Galaxy Watch Ultra</p>
               </div>
             </div>
             <form id="profile-form" class="form-grid">
               <div class="field"><label for="p-age">Edad (años)</label><input id="p-age" class="input tabular" type="number" min="16" max="85" /></div>
               <div class="field"><label for="p-height">Altura (cm)</label><input id="p-height" class="input tabular" type="number" min="130" max="230" /></div>
-              <div class="field"><label for="p-fat">% Grasa (Zepp Life)</label><input id="p-fat" class="input tabular" type="number" step="0.1" min="8" max="60" /></div>
+              <div class="field"><label for="p-fat">% Grasa (Báscula)</label><input id="p-fat" class="input tabular" type="number" step="0.1" min="8" max="60" /></div>
               <div class="field">
                 <label for="p-deficit">Ritmo de pérdida</label>
                 <select id="p-deficit" class="select">
                   <option value="300">Muy suave (-300 kcal · cero hambre)</option>
-                  <option value="450">Sostenible (-450 kcal · recomendado)</option>
+                  <option value="450">Sostenible (-450 kcal)</option>
+                  <option value="500">Equilibrado (-500 kcal · recomendado)</option>
                   <option value="600">Más decidido (-600 kcal)</option>
                 </select>
               </div>
@@ -398,13 +420,13 @@
                 <h3 class="card-title">Guía sencilla sin obsesiones</h3>
                 <p class="card-desc" id="recomp-summary-note"></p>
               </div>
-              <span class="tag tag-accent tabular" id="recomp-pace-tag">-0.4 kg/sem</span>
+              <span class="tag tag-accent tabular" id="recomp-pace-tag">-0.45 kg/sem</span>
             </div>
-            <div class="kpi-value tabular" id="nutri-target-kcal">2.600 kcal / día</div>
+            <div class="kpi-value tabular" id="nutri-target-kcal">2.550 kcal / día</div>
             <div class="kpi-meta tabular" id="nutri-bmr-tdee"></div>
             <div class="macro-grid">
-              <div class="macro-box"><span class="kpi-label">Proteína</span><strong class="tabular" id="macro-protein">175 g</strong><span class="kpi-meta">Subir de 14,2% BIA</span></div>
-              <div class="macro-box"><span class="kpi-label">Carbos</span><strong class="tabular" id="macro-carbs">275 g</strong><span class="kpi-meta">Energía diaria</span></div>
+              <div class="macro-box"><span class="kpi-label">Proteína</span><strong class="tabular" id="macro-protein">143 g</strong><span class="kpi-meta">Subir de 14,2% BIA</span></div>
+              <div class="macro-box"><span class="kpi-label">Carbos</span><strong class="tabular" id="macro-carbs">300 g</strong><span class="kpi-meta">Energía diaria</span></div>
               <div class="macro-box"><span class="kpi-label">Grasas</span><strong class="tabular" id="macro-fat">69 g</strong><span class="kpi-meta">Salud hormonal</span></div>
             </div>
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
@@ -425,33 +447,44 @@
         <article class="card section-gap">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Tu plan real (Gym 06:00 AM · Colevisa 12:30 · Cortafuegos 18:00 · Cena y Findes)</h3>
-              <p class="card-desc">Diseñado para cortar el hambre de las noches y proteger tus 77,2 kg de músculo sin cocinar horas ni amargarte el fin de semana.</p>
+              <h3 class="card-title">Tu plan real sin nevera (Gym 06:00 · Colevisa 12:30 · Cortafuegos 18:00 · Cena y Findes)</h3>
+              <p class="card-desc">100 % comida real, sin manchar en el trabajo, cero edulcorantes y diseñada para cortar el hambre de las noches.</p>
             </div>
-            <span class="tag tag-accent">~2.450–2.550 kcal</span>
+            <span class="tag tag-accent">~135–145 g prot./día</span>
           </div>
           <div class="meal-guide-grid">
             <div class="meal-card">
-              <span class="tag tag-info">05:30 Café · 06:00 Gym · 07:30 Post-gym (~30 g prot.)</span>
-              <h4>Proteína rápida nada más acabar</h4>
-              <p>Entrenar a las 6:00 solo con el café de las 5:30 está perfecto. Al salir (~07:30) toma <strong>1 batido Whey o yogur proteico bebible (25–30 g) + 1 fruta + 500 ml de agua</strong>. Así alimentas el músculo y no pasas 5,5 h en vacío hasta las 12:30.</p>
+              <span class="tag tag-info">05:30 Café · 06:00 Gym · 07:30 Post-gym (~28 g prot.)</span>
+              <h4>🥚 2 huevos duros + 1 yogur natural prot. + fruta</h4>
+              <p>Al salir del gym corta el ayuno con <strong>2 huevos duros (con cáscara) + 1 yogur natural de proteínas sin sabor + 1 naranja o manzana + agua</strong>. Limpio, saciante y protege el músculo desde primera hora.</p>
             </div>
             <div class="meal-card">
-              <span class="tag tag-amber">12:30 · Menú Colevisa (~45–55 g prot.)</span>
-              <h4>Tu comida base del trabajo</h4>
-              <p><strong>1.º:</strong> verdura, ensalada completa, crema o legumbre (pasta/arroz solo 1–2 días). <strong>2.º:</strong> pollo, pavo, carne magra o pescado a la plancha/horno (evita rebozados y salsas). <strong>Guarnición:</strong> verdura/ensalada en vez de patatas fritas. <strong>Postre:</strong> fruta o yogur natural + agua.</p>
+              <span class="tag tag-amber">12:30 · Menú Colevisa (~44 g prot.)</span>
+              <h4>🍽️ Tu comida base del trabajo</h4>
+              <p><strong>1.º:</strong> verdura, ensalada completa, crema o legumbre (pasta/arroz 1–2 días). <strong>2.º:</strong> pollo, pavo, carne magra o pescado a la plancha/horno. <strong>Guarnición:</strong> verdura/ensalada en vez de patatas fritas. <strong>Postre:</strong> fruta o yogur natural + agua.</p>
             </div>
             <div class="meal-card">
-              <span class="tag tag-accent">17:30–18:00 · Cortafuegos anti-cena (~25 g prot.)</span>
-              <h4>¡La clave para no arrasar la nevera!</h4>
-              <p>Entre las 12:30 y la cena pasan 8 horas. Mete a media tarde <strong>1 tarrina de queso fresco batido 0% / yogur proteico / lata de atún o pavo + 1 fruta</strong>. Llegarás a cenar tranquilo y con control.</p>
+              <span class="tag tag-accent">17:30–18:00 · Cortafuegos anti-cena (~21 g prot.)</span>
+              <h4>🥚 1 huevo duro + 2.º yogur natural prot. + fruta</h4>
+              <p>Llévalo en una <strong>bolsita térmica con placa de frío</strong> para que aguante fresco todo el día. Si algún día quieres variar, cambia el huevo por <strong>25 g de nueces/almendras al natural</strong> o <strong>3–4 tortitas de legumbres de Mercadona</strong>.</p>
             </div>
             <div class="meal-card">
               <span class="tag">20:30 Cena (5 min) + Regla del Finde (2 de 6)</span>
-              <h4>Cenas fáciles y fines de semana sin culpa</h4>
-              <p><strong>Cenas de 5 min:</strong> verdura/ensalada + 200 g de pescado/pollo/pavo o tortilla de 3 huevos con atún + AOVE. <strong>Fines de semana:</strong> elige <strong>2 comidas libres</strong> para disfrutar sin culpa, cuida las otras 4 y cambia cervezas/refrescos por agua con gas, 0,0 o Zero.</p>
+              <h4>🐟 Cenas sin repetir huevo y findes sin culpa</h4>
+              <p><strong>Cenas de 5 min:</strong> ensalada/verdura + 200 g de pescado, pollo o pavo a la plancha (así no repites huevo). <strong>Findes:</strong> disfruta <strong>2 comidas libres</strong> sin culpa, cuida las otras 4 y elige agua con gas, 0,0 o Zero.</p>
             </div>
           </div>
+
+          <details class="guide-accordion" style="margin-top:12px;">
+            <summary>🛒 Tu lista semanal sin nevera (Mercadona · Lidl · Aldi · Charter)</summary>
+            <ol style="margin-top:8px;">
+              <li><strong>Huevos talla L (15 ud./semana):</strong> cuece los 15 el domingo (10 min), enfría y guarda <strong>con cáscara</strong> en nevera; aguantan 5 días perfectos.</li>
+              <li><strong>Yogures naturales de proteínas sin sabor (10 ud./semana):</strong> Lidl <em>Milbona Skyr Natural</em>, Aldi <em>Milsani Skyr Natural</em> o Mercadona <em>+Proteínas Natural</em> (solo leche + fermentos, cero edulcorantes).</li>
+              <li><strong>Fruta de temporada (10 piezas):</strong> naranjas y manzanas (1 por la mañana, 1 por la tarde).</li>
+              <li><strong>Extras para variar sin manchar:</strong> bolsa de nueces/almendras crudas o tostadas sin sal + paquete de <em>Tortitas de legumbres y arroz</em> de Mercadona.</li>
+              <li><strong>Truco oficina sin nevera:</strong> bolsita térmica pequeña + 1 placa de hielo congelada cada mañana (3–5 €).</li>
+            </ol>
+          </details>
         </article>
 
         <article class="card section-gap">

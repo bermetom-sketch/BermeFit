@@ -134,7 +134,9 @@ function saveState() {
 function getTodayLog() {
   const k = todayKey();
   if (!state.dailyLogs[k]) {
-    state.dailyLogs[k] = { proteinGrams: 0, waterLiters: 0, waterXpGiven: false, proteinXpGiven: false };
+    state.dailyLogs[k] = { proteinGrams: 0, waterLiters: 0, fruitCount: 0, waterXpGiven: false, proteinXpGiven: false };
+  } else if (typeof state.dailyLogs[k].fruitCount !== 'number') {
+    state.dailyLogs[k].fruitCount = 0;
   }
   return state.dailyLogs[k];
 }
@@ -463,12 +465,17 @@ function renderHoy() {
   document.getElementById('kpi-muscle').textContent = `${(latest?.muscleMassKg || 76.56).toFixed(2)} kg`;
   document.getElementById('kpi-muscle-meta').textContent = `Grasa ${metrics.fatPct}% · Grasa visceral: ${latest?.visceralFat || 17}`;
 
-  const waterGoal = state.profile.waterGoalLiters || 3.2;
+  const waterGoal = state.profile.waterGoalLiters || 3.3;
+  const scaleWater = latest?.waterPct ?? state.profile.waterPct ?? 43.4;
+  const waterLabelEl = document.getElementById('kpi-water-label');
+  if (waterLabelEl) waterLabelEl.textContent = `Agua hoy (Báscula: ${String(scaleWater).replace('.', ',')}%)`;
   document.getElementById('kpi-water').textContent = `${log.waterLiters.toFixed(2)} / ${waterGoal.toFixed(1)} L`;
 
   const protPct = Math.min(100, Math.round((log.proteinGrams / metrics.proteinGrams) * 100));
   document.getElementById('kpi-protein').textContent = `${log.proteinGrams} / ${metrics.proteinGrams} g`;
   document.getElementById('kpi-protein-bar').style.width = `${protPct}%`;
+  const fruitMetaEl = document.getElementById('kpi-fruit-meta');
+  if (fruitMetaEl) fruitMetaEl.textContent = `🍊 Fruta hoy: ${log.fruitCount || 0} / 2 piezas`;
 
   // Siguiente sesión
   const day = getDayById(state.activeDayId);
@@ -506,10 +513,8 @@ function renderHoy() {
     </div>
   `).join('');
 
-  // Proteína presets
-  document.getElementById('hoy-protein-presets').innerHTML = PROTEIN_PRESETS.map((p) => `
-    <button class="btn btn-subtle btn-sm" data-add-protein="${p.grams}">+${p.grams}g · ${p.label.split('(')[0].trim()}</button>
-  `).join('');
+  // Comidas rápidas (1 toque)
+  document.getElementById('hoy-protein-presets').innerHTML = renderFoodPresetButtonsHtml();
 
   // Consejo
   const tip = COACHING_TIPS[state.tipIndex % COACHING_TIPS.length];
@@ -902,6 +907,17 @@ function renderProgreso() {
   `).join('');
 }
 
+function renderFoodPresetButtonsHtml() {
+  return PROTEIN_PRESETS.map((p, idx) => {
+    const key = p.id || `p${idx}`;
+    const shortText = p.label.split('(')[0].trim();
+    const badge = p.grams > 0
+      ? `+${p.grams}g`
+      : (p.waterLiters ? `+${Math.round(p.waterLiters * 1000)} ml` : '+1');
+    return `<button type="button" class="btn btn-subtle btn-sm" data-food-preset="${key}">${shortText} · <strong>${badge}</strong></button>`;
+  }).join('');
+}
+
 function renderNutricion() {
   const p = state.profile;
   document.getElementById('p-age').value = p.age;
@@ -915,15 +931,26 @@ function renderNutricion() {
   const m = calculateRecompMetrics(p, latest?.weightKg, latest?.bodyFatPct ?? p.estimatedBodyFatPct);
   const log = getTodayLog();
 
-  document.getElementById('recomp-summary-note').textContent = `Peso ${m.weight.toFixed(1)} kg · Masa magra ${m.leanMassKg} kg · TMB Zepp Life: 2.290 kcal`;
+  // Registro rápido de hoy en 1 toque (Proteína + Fruta + Agua)
+  const protPct = Math.min(100, Math.round((log.proteinGrams / m.proteinGrams) * 100));
+  const nutriProtReadout = document.getElementById('nutri-protein-readout');
+  if (nutriProtReadout) nutriProtReadout.textContent = `${log.proteinGrams} / ${m.proteinGrams} g`;
+  const nutriProtBar = document.getElementById('nutri-protein-bar');
+  if (nutriProtBar) nutriProtBar.style.width = `${protPct}%`;
+  const nutriFruitTag = document.getElementById('nutri-fruit-tag');
+  if (nutriFruitTag) nutriFruitTag.textContent = `🍊 Fruta: ${log.fruitCount || 0} / 2`;
+  const nutriPresets = document.getElementById('nutri-protein-presets');
+  if (nutriPresets) nutriPresets.innerHTML = renderFoodPresetButtonsHtml();
+
+  document.getElementById('recomp-summary-note').textContent = `Peso ${m.weight.toFixed(1)} kg · IMC ${m.bmi} · Masa magra ${m.leanMassKg} kg`;
   document.getElementById('recomp-pace-tag').textContent = `-${m.weeklyLossKg} kg/sem`;
   document.getElementById('nutri-target-kcal').textContent = `${m.targetCalories.toLocaleString('es-ES')} kcal / día`;
-  document.getElementById('nutri-bmr-tdee').textContent = `TMB estimada: ${m.bmr.toLocaleString('es-ES')} kcal · Mantenimiento: ${m.tdee.toLocaleString('es-ES')} kcal · Déficit suave: -${m.deficit} kcal`;
+  document.getElementById('nutri-bmr-tdee').textContent = `TMB estimada: ${m.bmr.toLocaleString('es-ES')} kcal · Mantenimiento: ${m.tdee.toLocaleString('es-ES')} kcal · Déficit: -${m.deficit} kcal`;
   document.getElementById('macro-protein').textContent = `${m.proteinGrams} g`;
   document.getElementById('macro-carbs').textContent = `${m.carbGrams} g`;
   document.getElementById('macro-fat').textContent = `${m.fatGrams} g`;
 
-  const wg = p.waterGoalLiters || 3.2;
+  const wg = p.waterGoalLiters || 3.3;
   document.getElementById('water-readout').textContent = `${log.waterLiters.toFixed(2)} / ${wg.toFixed(1)} L`;
   document.getElementById('water-bar').style.width = `${Math.min(100, Math.round((log.waterLiters / wg) * 100))}%`;
 
@@ -1067,11 +1094,67 @@ function setupEvents() {
     renderHoy();
   });
 
-  // Agua rápida + alternar GIF animado / 2 pasos lado a lado
+  function applyFoodPreset(presetKey) {
+    const preset = PROTEIN_PRESETS.find((p, idx) => (p.id || `p${idx}`) === presetKey);
+    if (!preset) return;
+    const log = getTodayLog();
+    const parts = [];
+    const extras = [];
+
+    if (preset.grams > 0) {
+      log.proteinGrams += preset.grams;
+      parts.push(`+${preset.grams} g prot. (${log.proteinGrams} g hoy)`);
+      const latest = getLatestMeasurement();
+      const m = calculateRecompMetrics(state.profile, latest?.weightKg, latest?.bodyFatPct ?? state.profile.estimatedBodyFatPct);
+      if (log.proteinGrams >= m.proteinGrams && !log.proteinXpGiven) {
+        log.proteinXpGiven = true;
+        state.gamification.xp += 25;
+        extras.push('¡Objetivo proteína +25 XP!');
+      }
+    }
+    if (preset.fruitCount > 0) {
+      log.fruitCount = (log.fruitCount || 0) + preset.fruitCount;
+      parts.push(`🍊 ${log.fruitCount}/2 fruta`);
+    }
+    if (preset.waterLiters > 0) {
+      log.waterLiters = Number((log.waterLiters + preset.waterLiters).toFixed(2));
+      parts.push(`+${Math.round(preset.waterLiters * 1000)} ml agua (${log.waterLiters.toFixed(2)} L)`);
+      if (log.waterLiters >= 3.0 && !log.waterXpGiven) {
+        log.waterXpGiven = true;
+        state.gamification.xp += 25;
+        evaluateBadges(state);
+        extras.push('¡Buena hidratación +25 XP!');
+      }
+    }
+
+    vibratePhone(25);
+    saveState();
+    updateHeaderXp();
+    if (currentView === 'hoy') renderHoy();
+    if (currentView === 'progreso') renderProgreso();
+    showToast(`${parts.join(' · ')}${extras.length ? ` · ${extras.join(' ')}` : ''}`);
+  }
+
+  function resetTodayFood() {
+    const log = getTodayLog();
+    log.proteinGrams = 0;
+    log.fruitCount = 0;
+    saveState();
+    if (currentView === 'hoy') renderHoy();
+    if (currentView === 'progreso') renderProgreso();
+    showToast('Registro de proteína y fruta de hoy reiniciado.');
+  }
+
+  // Agua rápida + comidas rápidas (Hoy y Nutrición) + alternar GIF animado / 2 pasos lado a lado
   document.addEventListener('click', (e) => {
     const wBtn = e.target.closest('[data-quick-water]');
     if (wBtn) {
       addWater(Number(wBtn.dataset.quickWater) || 0.25);
+      return;
+    }
+    const foodBtn = e.target.closest('[data-food-preset]');
+    if (foodBtn) {
+      applyFoodPreset(foodBtn.dataset.foodPreset);
       return;
     }
     const gifBtn = e.target.closest('[data-toggle-gif-mode]');
@@ -1084,31 +1167,8 @@ function setupEvents() {
     }
   });
 
-  document.getElementById('hoy-protein-presets').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-add-protein]');
-    if (!btn) return;
-    const g = Number(btn.dataset.addProtein) || 0;
-    const log = getTodayLog();
-    log.proteinGrams += g;
-    const m = calculateRecompMetrics(state.profile, getLatestMeasurement()?.weightKg);
-    let extra = '';
-    if (log.proteinGrams >= m.proteinGrams && !log.proteinXpGiven) {
-      log.proteinXpGiven = true;
-      state.gamification.xp += 25;
-      extra = ' · ¡Objetivo proteína (+25 XP)!';
-    }
-    saveState();
-    updateHeaderXp();
-    renderHoy();
-    showToast(`+${g} g de proteína (${log.proteinGrams} g hoy)${extra}`);
-  });
-
-  document.getElementById('btn-reset-protein').addEventListener('click', () => {
-    const log = getTodayLog();
-    log.proteinGrams = 0;
-    saveState();
-    renderHoy();
-  });
+  document.getElementById('btn-reset-protein')?.addEventListener('click', resetTodayFood);
+  document.getElementById('btn-reset-protein-nutri')?.addEventListener('click', resetTodayFood);
 
   // Entrenar
   document.getElementById('split-select').addEventListener('change', (e) => {

@@ -425,22 +425,23 @@ export const WORKOUT_SPLITS = {
 };
 
 export const PROTEIN_PRESETS = [
-  { label: 'Post-gym 07:30 (batido / yogur prot.)', grams: 30 },
-  { label: 'Menú Colevisa 12:30 (carne/pescado)', grams: 40 },
-  { label: 'Cortafuegos 18:00 (yogur prot. / queso)', grams: 24 },
-  { label: 'Cena rápida (pescado/pollo 200g)', grams: 42 },
-  { label: 'Tortilla 3 huevos + atún/pavo', grams: 34 },
-  { label: 'Media mañana 10:00 (pavo / atún)', grams: 22 }
+  { id: 'post_gym', label: '🥚 2 huevos + yogur prot. (07:30)', grams: 28 },
+  { id: 'colevisa', label: '🍽️ Menú Colevisa (12:30)', grams: 44 },
+  { id: 'cortafuegos', label: '🥚 1 huevo + yogur prot. (18:00)', grams: 21 },
+  { id: 'cena_rapida', label: '🐟 Cena rápida (pollo / pescado)', grams: 42 },
+  { id: 'fruta_agua', label: '🍊 Fruta + agua (manzana / naranja)', grams: 0, waterLiters: 0.25, fruitCount: 1 },
+  { id: 'yogur_solo', label: '🥛 1 yogur natural prot.', grams: 14 },
+  { id: 'variacion_tarde', label: '🥜 Nueces / tortitas legumbres', grams: 8 }
 ];
 
 export const COACHING_TIPS = [
   {
-    title: 'Entrenar a las 06:00 AM tiene un mérito brutal — ¡pero dale proteína al salir!',
-    body: 'Ir solo con el café de las 05:30 está genial si te sienta bien, pero esperar hasta las 12:30 sin comer deja al músculo 5,5 h vacío. Mete 1 batido o yogur proteico a las 07:30 al salir.'
+    title: 'Entrenar a las 06:00 AM tiene un mérito brutal — ¡corta el ayuno a las 07:30!',
+    body: 'Ir solo con el café de las 05:30 está genial, pero esperar hasta las 12:30 sin comer deja al músculo 5,5 h vacío. Tus 2 huevos duros + 1 yogur natural de proteínas + 1 naranja/manzana al salir son oro puro.'
   },
   {
-    title: 'El truco «cortafuegos» de las 18:00 para no arrasar la cena',
-    body: 'De Colevisa (12:30) a la cena pasan 8 horas. Un yogur proteico o queso fresco batido a las 18:00 corta el hambre voraz de las 21:00 y te ahorra 500–800 kcal sin esfuerzo.'
+    title: 'El truco «cortafuegos» de las 18:00 en bolsita térmica',
+    body: 'De Colevisa (12:30) a la cena pasan 8 horas. Llevar 1 huevo duro + 1 yogur natural de proteínas + 1 fruta en una bolsita térmica con placa de frío corta el hambre voraz de las 21:00 sin manchar nada.'
   },
   {
     title: 'Regla del fin de semana: 2 comidas libres, 4 cuidadas',
@@ -514,8 +515,8 @@ export function calculateRecompMetrics(profile, latestWeightKg = null, latestFat
   const deficit = profile.deficitKcal || 450;
   const targetCalories = Math.max(1650, tdee - deficit);
 
-  // Proteína calculada sobre masa magra (~2.15 g/kg de masa magra ≈ 174 g/día)
-  const proteinGrams = Math.round(Math.min(215, Math.max(135, leanMassKg * 2.15)));
+  // Proteína calculada sobre masa magra (~1.75 g/kg de masa magra ≈ 143 g/día, realista y protectora de músculo)
+  const proteinGrams = Math.round(Math.min(190, Math.max(130, leanMassKg * 1.75)));
   const fatGrams = Math.round(Math.max(60, leanMassKg * 0.85));
   const carbGrams = Math.max(100, Math.round((targetCalories - proteinGrams * 4 - fatGrams * 9) / 4));
 
