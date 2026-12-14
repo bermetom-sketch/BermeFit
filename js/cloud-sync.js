@@ -93,23 +93,47 @@ function appendMeasurements_(ss, items, heightCm) {
 function appendWorkouts_(ss, items) {
   var sh = getOrCreateSheet_(ss, 'BermeFit_Entrenos', [
     'Fecha', 'Entrenamiento', 'Gimnasio', 'Duración (min)',
-    'Calorías (kcal)', 'FC Media (bpm)', 'FC Máx (bpm)', 'Fuente'
+    'Calorías (kcal)', 'FC Media (bpm)', 'FC Máx (bpm)', 'Fuente', 'Detalle (Máquinas y Pesos)'
   ]);
+  if (!String(sh.getRange(1, 9).getValue() || '').trim()) {
+    sh.getRange(1, 9).setValue('Detalle (Máquinas y Pesos)');
+  }
   var existing = sh.getDataRange().getValues();
-  var seen = {};
+  var seenExact = {};
+  var seenDayTitle = {};
+  var existingDetails = {};
   for (var i = 1; i < existing.length; i++) {
-    seen[toIsoDate_(existing[i][0]) + '|' + String(existing[i][1] || '') + '|' + String(existing[i][3] || '')] = true;
+    var rowIdx = i + 1;
+    var ed = toIsoDate_(existing[i][0]);
+    var et = String(existing[i][1] || '');
+    var edur = String(existing[i][3] || '');
+    seenExact[ed + '|' + et + '|' + edur] = rowIdx;
+    seenDayTitle[ed + '|' + et] = rowIdx;
+    existingDetails[rowIdx] = String(existing[i][8] || '').trim();
   }
 
   var added = 0;
+  var updated = 0;
   for (var j = 0; j < items.length; j++) {
     var w = items[j];
     var d = toIsoDate_(w.date);
     var title = String(w.title || 'Sesión BermeFit');
     var dur = Math.round(toNum_(w.durationMin) || 45);
-    var key = d + '|' + title + '|' + dur;
-    if (!d || seen[key]) continue;
-    seen[key] = true;
+    var details = String(w.details || '').trim();
+    var exactKey = d + '|' + title + '|' + dur;
+    var dayTitleKey = d + '|' + title;
+    if (!d) continue;
+
+    var existingRow = seenExact[exactKey] || seenDayTitle[dayTitleKey];
+    if (existingRow) {
+      if (details && !existingDetails[existingRow]) {
+        sh.getRange(existingRow, 9).setValue(details);
+        existingDetails[existingRow] = details;
+        updated++;
+      }
+      continue;
+    }
+
     sh.appendRow([
       d,
       title,
@@ -118,11 +142,16 @@ function appendWorkouts_(ss, items) {
       Math.round(toNum_(w.calories) || 0),
       toNum_(w.avgHr) !== null ? Math.round(toNum_(w.avgHr)) : '',
       toNum_(w.maxHr) !== null ? Math.round(toNum_(w.maxHr)) : '',
-      w.source || 'BermeFit'
+      w.source || 'BermeFit',
+      details
     ]);
+    var newRowIdx = sh.getLastRow();
+    seenExact[exactKey] = newRowIdx;
+    seenDayTitle[dayTitleKey] = newRowIdx;
+    existingDetails[newRowIdx] = details;
     added++;
   }
-  return added;
+  return { added: added, updated: updated };
 }
 
 function doPost(e) {
@@ -130,15 +159,20 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var payload = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
     var addedMeas = 0;
-    var addedWork = 0;
+    var workRes = { added: 0, updated: 0 };
     if (payload.measurements && payload.measurements.length) {
       addedMeas = appendMeasurements_(ss, payload.measurements, payload.heightCm);
     }
     if (payload.workouts && payload.workouts.length) {
-      addedWork = appendWorkouts_(ss, payload.workouts);
+      workRes = appendWorkouts_(ss, payload.workouts);
     }
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, addedMeasurements: addedMeas, addedWorkouts: addedWork }))
+      .createTextOutput(JSON.stringify({
+        ok: true,
+        addedMeasurements: addedMeas,
+        addedWorkouts: workRes.added,
+        updatedWorkouts: workRes.updated
+      }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService
@@ -233,7 +267,8 @@ function doGet() {
         calories: calW,
         avgHr: toNum_(rowsW[r][5]) !== null ? Math.round(toNum_(rowsW[r][5])) : null,
         maxHr: toNum_(rowsW[r][6]) !== null ? Math.round(toNum_(rowsW[r][6])) : null,
-        source: String(rowsW[r][7] || 'Google Sheet')
+        source: String(rowsW[r][7] || 'Google Sheet'),
+        details: String(rowsW[r][8] || '')
       });
     }
   }
@@ -246,6 +281,43 @@ function doGet() {
 
 export function isValidAppsScriptUrl(url) {
   return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec/.test(String(url || '').trim());
+}
+
+/**
+ * Formatea máquinas, pesos, repeticiones, sensaciones (🟢/🟡/🔴) y elíptica/podcast
+ * en un resumen legible para la columna I ("Detalle (Máquinas y Pesos)") de Google Sheets.
+ */
+export function formatWorkoutDetails(w) {
+  if (!w) return '';
+  const feelingIcon = (f) => (f === 'easy' ? '🟢' : f === 'hard' ? '🔴' : '🟡');
+  const parts = [];
+
+  for (const ex of (w.exercises || [])) {
+    const sets = ex.sets || [];
+    if (!sets.length) continue;
+    const weights = sets.map((s) => Number(s.weight) || 0);
+    const reps = sets.map((s) => Number(s.reps) || 0);
+    const allZero = weights.every((x) => x === 0);
+    const sameWeight = weights.every((x) => x === weights[0]);
+    let summary;
+    if (allZero) {
+      summary = reps.join('/');
+    } else if (sameWeight) {
+      summary = `${weights[0]}kg×${reps.join('/')}`;
+    } else {
+      summary = sets.map((s) => `${Number(s.weight) || 0}×${Number(s.reps) || 0}`).join(', ') + ' kg';
+    }
+    const cleanName = String(ex.name || ex.id || 'Ejercicio').replace(/^Zona Verde\s*·\s*/i, '');
+    parts.push(`${cleanName}: ${summary} (${feelingIcon(ex.feeling)})`);
+  }
+
+  if (w.didElliptical) {
+    const mins = w.ellipticalMin || (w.isCardioBonus ? 40 : 30);
+    const pod = w.podcastTitle ? ` (${String(w.podcastTitle).trim()})` : '';
+    parts.push(`${w.isCardioBonus ? '🎧 Descanso activo · Elíptica' : '🎧 Elíptica'} ${mins} min${pod}`);
+  }
+
+  return parts.join(' | ');
 }
 
 /**
@@ -277,7 +349,7 @@ export async function syncAllWithCloudSheet(syncUrl, state) {
     throw new Error('Pega la URL de tu Google Apps Script (empieza por https://script.google.com/macros/s/.../exec).');
   }
 
-  // 1. Subir pesajes y entrenamientos de gimnasio locales que falten en el Sheet
+  // 1. Subir pesajes y entrenamientos de gimnasio locales (incluyendo detalle de máquinas y pesos)
   const gymWorkouts = (state.workoutHistory || []).map((w) => ({
     date: w.date,
     title: w.title || 'Sesión VivaGym (BermeFit)',
@@ -286,7 +358,8 @@ export async function syncAllWithCloudSheet(syncUrl, state) {
     calories: (w.completedSets ?? 0) * 14 + (w.didElliptical ? (w.ellipticalMin || 30) * 9 : 0),
     avgHr: null,
     maxHr: null,
-    source: 'BermeFit App'
+    source: 'BermeFit App',
+    details: formatWorkoutDetails(w)
   }));
 
   const pushed = await pushToCloudSheet(url, {

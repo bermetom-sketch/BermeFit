@@ -38,6 +38,7 @@ import {
 import {
   APPS_SCRIPT_CODE,
   isValidAppsScriptUrl,
+  formatWorkoutDetails,
   pushToCloudSheet,
   syncAllWithCloudSheet
 } from './cloud-sync.js';
@@ -1527,9 +1528,10 @@ function setupEvents() {
           isGymSession: true,
           durationMin: workoutEntry.durationMin,
           calories: (doneSets * 14) + (workoutEntry.didElliptical ? (workoutEntry.ellipticalMin || 30) * 9 : 0),
-          source: 'BermeFit App'
+          source: 'BermeFit App',
+          details: formatWorkoutDetails(workoutEntry)
         }]
-      }).then(() => showToast('☁️ Sesión enviada a tu Google Sheet.')).catch(() => {});
+      }).then(() => showToast('☁️ Sesión y pesos enviados a tu Google Sheet.')).catch(() => {});
     }
 
     // Celebración!
@@ -1696,7 +1698,8 @@ function setupEvents() {
     try {
       const res = await syncAllWithCloudSheet(rawUrl, state);
       mergeImportedData(res.pulled);
-      const msg = `☁️ ¡Al día! ${res.pulled.measurements.length} pesajes · ${res.pulled.dailyActivity.length} días · ${res.pulled.watchWorkouts.length} entrenos.`;
+      const updTxt = res.pushed?.updatedWorkouts ? ` · ${res.pushed.updatedWorkouts} con pesos actualizados` : '';
+      const msg = `☁️ ¡Al día! ${res.pulled.measurements.length} pesajes · ${res.pulled.dailyActivity.length} días · ${res.pulled.watchWorkouts.length} entrenos${updTxt}.`;
       if (cloudSt) cloudSt.textContent = msg;
       showToast(msg);
       if (currentView === 'hoy') renderHoy();
