@@ -221,7 +221,7 @@ function getLastExerciseLog(exerciseId) {
 }
 
 function buildWeightCoach(prev, item) {
-  const stepKg = item.id === 'leg_press' ? 5 : 2.5;
+  const stepKg = item.id === 'leg_press' ? 5 : (item.isGreenZone ? 2 : 2.5);
   const maxRepMatch = String(item.repRange || '12').match(/(\d+)\s*$/);
   const topRep = maxRepMatch ? parseInt(maxRepMatch[1], 10) : 12;
   const isWeighted = (item.defaultWeight || 0) > 0;
@@ -236,24 +236,26 @@ function buildWeightCoach(prev, item) {
     };
   }
 
-  const prevWeight = Number(prev.sets[0]?.weight ?? item.defaultWeight) || 0;
-  const allHitTop = prev.sets.length >= item.sets && prev.sets.every((s) => Number(s.reps) >= topRep);
+  // Usar el peso de trabajo real (máximo completado, por si ajustaste kilos en la serie 2 o 3)
+  const completedWeights = prev.sets.map((s) => Number(s.weight) || 0).filter((w) => w > 0);
+  const prevWeight = completedWeights.length ? Math.max(...completedWeights) : (Number(item.defaultWeight) || 0);
+  const exceededTopClearly = prev.sets.length >= item.sets && prev.sets.every((s) => Number(s.reps) >= topRep + 2);
 
   if (prev.feeling === 'hard' && isWeighted && prevWeight > stepKg) {
-    const lower = Number(Math.max(5, prevWeight - stepKg).toFixed(1));
+    const lower = Number(Math.max(item.isGreenZone ? 2 : 5, prevWeight - stepKg).toFixed(1));
     return {
       status: 'down',
       suggestedWeight: lower,
-      banner: `⬇️ Baja a ${lower} kg hoy: la última vez la marcaste como muy dura. Prioriza control y cero molestias.`
+      banner: `⬇️ Baja a ${lower} kg hoy: la última vez la marcaste como 🔴 Duro. Prioriza control y cero molestias.`
     };
   }
 
-  if ((prev.feeling === 'easy' || allHitTop) && isWeighted) {
+  if ((prev.feeling === 'easy' || (prev.feeling !== 'hard' && exceededTopClearly)) && isWeighted) {
     const nextW = Number((prevWeight + stepKg).toFixed(1));
     return {
       status: 'up',
       suggestedWeight: nextW,
-      banner: `⬆️ ¡Hoy toca subir a ${nextW} kg (+${stepKg} kg)! Truco Matrix: usa la ruleta/pasador superior de +2,3 kg para subir suave sin saltar una placa entera.`
+      banner: `⬆️ ¡Hoy toca subir a ${nextW} kg (+${stepKg} kg)! ${item.isGreenZone ? 'Coge la siguiente mancuerna cómoda en Zona Verde.' : 'Truco Matrix: usa el pasador superior de +2,3 kg para subir suave sin saltar una placa entera.'}`
     };
   }
 
@@ -261,7 +263,7 @@ function buildWeightCoach(prev, item) {
     status: 'keep',
     suggestedWeight: prevWeight,
     banner: isWeighted
-      ? `🎯 Mantén ${prevWeight} kg hoy e intenta acercarte a ${item.sets} × ${topRep} cómodas antes de subir.`
+      ? `🎯 Mantén ${prevWeight} kg hoy (marcaste 🟡 Justo) e intenta completar ${item.sets} × ${topRep} muy cómodas; cuando sobren fuerzas, marca 🟢 Fácil y subirá solo.`
       : `🎯 Mantén el ritmo y busca completar ${item.sets} × ${item.repRange} controladas.`
   };
 }
@@ -288,7 +290,15 @@ function loadSavedSessionForDay(dayId) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed?.date === todayKey() && parsed?.session?.dayId === dayId) {
-      return parsed.session;
+      const s = parsed.session;
+      // Migración suave si venía de una sesión previa con solo startedAt
+      if (typeof s.timerRunning !== 'boolean') {
+        const hasProgress = (s.exercises || []).some((ex) => (ex.sets || []).some((st) => st.done)) || s.ellipticalDone;
+        s.elapsedSec = 0;
+        s.timerRunning = Boolean(hasProgress);
+        s.timerStartedAt = hasProgress ? (s.startedAt || Date.now()) : null;
+      }
+      return s;
     }
   } catch { /* noop */ }
   return null;
@@ -302,11 +312,87 @@ function vibratePhone(pattern) {
   } catch { /* noop */ }
 }
 
+function getSessionElapsedSec(sess = activeSession) {
+  if (!sess) return 0;
+  const base = Number(sess.elapsedSec) || 0;
+  if (sess.timerRunning && sess.timerStartedAt) {
+    return base + Math.max(0, Math.floor((Date.now() - sess.timerStartedAt) / 1000));
+  }
+  return base;
+}
+
+function updateSessionTimerUI() {
+  const el = document.getElementById('session-elapsed');
+  const startBtn = document.getElementById('session-start-btn');
+  const resetBtn = document.getElementById('session-reset-timer-btn');
+  const finishBtn = document.getElementById('finish-workout-btn');
+  if (!activeSession) return;
+
+  const s = getSessionElapsedSec(activeSession);
+  if (el) {
+    el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    el.classList.toggle('running', Boolean(activeSession.timerRunning));
+  }
+  if (startBtn) {
+    if (activeSession.timerRunning) {
+      startBtn.textContent = '⏸ Pausar';
+      startBtn.classList.remove('btn-primary');
+      startBtn.classList.add('btn-secondary');
+    } else {
+      startBtn.textContent = s > 0 ? '▶ Reanudar' : '▶ Iniciar entreno';
+      startBtn.classList.remove('btn-secondary');
+      startBtn.classList.add('btn-primary');
+    }
+  }
+  if (resetBtn) {
+    resetBtn.style.display = (!activeSession.timerRunning && s > 0) ? '' : 'none';
+  }
+  if (finishBtn) {
+    const doneSets = (activeSession.exercises || []).reduce((a, ex) => a + ex.sets.filter((st) => st.done).length, 0);
+    const active = activeSession.timerRunning || s > 0 || doneSets > 0 || activeSession.ellipticalDone;
+    finishBtn.classList.toggle('btn-primary', active);
+    finishBtn.classList.toggle('btn-secondary', !active);
+  }
+}
+
+function startSessionTimer(toastMsg = null) {
+  if (!activeSession || activeSession.timerRunning) return;
+  activeSession.timerRunning = true;
+  activeSession.timerStartedAt = Date.now();
+  saveActiveSession();
+  startElapsedClock();
+  updateSessionTimerUI();
+  if (toastMsg) showToast(toastMsg);
+}
+
+function pauseSessionTimer() {
+  if (!activeSession || !activeSession.timerRunning) return;
+  activeSession.elapsedSec = getSessionElapsedSec(activeSession);
+  activeSession.timerRunning = false;
+  activeSession.timerStartedAt = null;
+  clearInterval(sessionInterval);
+  sessionInterval = null;
+  saveActiveSession();
+  updateSessionTimerUI();
+}
+
+function resetSessionTimer() {
+  if (!activeSession) return;
+  activeSession.elapsedSec = 0;
+  activeSession.timerRunning = false;
+  activeSession.timerStartedAt = null;
+  clearInterval(sessionInterval);
+  sessionInterval = null;
+  saveActiveSession();
+  updateSessionTimerUI();
+}
+
 function initSessionForDay(dayId) {
   const restored = loadSavedSessionForDay(dayId);
   if (restored) {
     activeSession = restored;
     startElapsedClock();
+    updateSessionTimerUI();
     return;
   }
   const day = getDayById(dayId);
@@ -314,7 +400,9 @@ function initSessionForDay(dayId) {
     dayId: day.id,
     isCardioBonus: Boolean(day.isCardioBonus),
     title: day.title,
-    startedAt: Date.now(),
+    timerRunning: false,
+    timerStartedAt: null,
+    elapsedSec: 0,
     ellipticalDone: false,
     ellipticalMin: day.ellipticalMin || (day.isCardioBonus ? 40 : 30),
     podcastTitle: '',
@@ -334,6 +422,7 @@ function initSessionForDay(dayId) {
           done: false
         });
       }
+      const prevMaxW = prev ? Math.max(...prev.sets.map((s) => Number(s.weight) || 0), 0) : 0;
       return {
         ...item,
         matrixName: swappedName || guide.matrixName || item.id,
@@ -349,9 +438,9 @@ function initSessionForDay(dayId) {
         coach,
         feeling: 'just',
         collapsed: false,
-        prevMaxWeight: prev ? Math.max(...prev.sets.map((s) => Number(s.weight) || 0), 0) : 0,
+        prevMaxWeight: prevMaxW,
         prevSummary: prev
-          ? `Última vez: ${prev.sets[0]?.weight ?? 0} kg × ${prev.sets.map((s) => s.reps).join('/')}${prev.feeling === 'easy' ? ' (🟢 Fácil)' : prev.feeling === 'hard' ? ' (🔴 Duro)' : ' (🟡 Justo)'}`
+          ? `Última vez: ${prevMaxW} kg × ${prev.sets.map((s) => s.reps).join('/')}${prev.feeling === 'easy' ? ' (🟢 Fácil)' : prev.feeling === 'hard' ? ' (🔴 Duro)' : ' (🟡 Justo)'}`
           : 'Sin registro previo todavía',
         sets
       };
@@ -359,18 +448,15 @@ function initSessionForDay(dayId) {
   };
   saveActiveSession();
   startElapsedClock();
+  updateSessionTimerUI();
 }
 
 function startElapsedClock() {
   clearInterval(sessionInterval);
-  const tick = () => {
-    const el = document.getElementById('session-elapsed');
-    if (!el || !activeSession) return;
-    const s = Math.floor((Date.now() - activeSession.startedAt) / 1000);
-    el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  };
-  tick();
-  sessionInterval = setInterval(tick, 1000);
+  sessionInterval = null;
+  updateSessionTimerUI();
+  if (!activeSession || !activeSession.timerRunning) return;
+  sessionInterval = setInterval(updateSessionTimerUI, 1000);
 }
 
 function formatTimer(sec) {
@@ -585,6 +671,7 @@ function renderEntrenar() {
 
   renderWorkoutBlocks();
   updateRestDisplay();
+  updateSessionTimerUI();
 }
 
 function renderWorkoutBlocks() {
@@ -603,6 +690,7 @@ function renderWorkoutBlocks() {
     ? (activeSession.ellipticalDone ? '1 / 1 ✓' : '0 / 1')
     : `${doneSets} / ${totalSets}`;
   document.getElementById('session-xp-preview').textContent = `+${computeSessionXpPreview()} XP`;
+  updateSessionTimerUI();
   const progFill = document.getElementById('session-progress-fill');
   if (progFill) {
     const pct = isCardioBonus
@@ -801,7 +889,104 @@ function renderGuiaMatrix() {
 
 function renderCharts() {
   renderRecompChart(document.getElementById('recomp-chart'), state.measurements);
-  renderActivityChart(document.getElementById('activity-chart'), state.dailyActivity, state.profile.dailyStepsGoal || 7500);
+  renderActivityChart(document.getElementById('activity-chart'), state.dailyActivity, state.profile.dailyStepsGoal || 8500);
+}
+
+function renderWeightProgressCard() {
+  const grid = document.getElementById('weight-progress-grid');
+  const countEl = document.getElementById('weight-progress-count');
+  if (!grid) return;
+
+  // Mapa de configuración de cada ejercicio en tu rutina para calcular la propuesta de la próxima sesión
+  const planItemById = {};
+  Object.values(WORKOUT_SPLITS).forEach((sp) => {
+    (sp.days || []).forEach((d) => {
+      (d.exercises || []).forEach((ex) => {
+        if (!planItemById[ex.id]) planItemById[ex.id] = ex;
+      });
+    });
+  });
+
+  // Recoger historial cronológico de state.workoutHistory
+  const byEx = new Map();
+  const sortedHist = [...(state.workoutHistory || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  sortedHist.forEach((sess) => {
+    (sess.exercises || []).forEach((ex) => {
+      const sets = ex.sets || [];
+      if (!sets.length) return;
+      const weights = sets.map((s) => Number(s.weight) || 0);
+      const maxW = Math.max(...weights, 0);
+      const key = ex.id || ex.name;
+      if (!byEx.has(key)) {
+        byEx.set(key, { id: ex.id, name: ex.name, entries: [] });
+      }
+      byEx.get(key).entries.push({
+        date: sess.date,
+        weight: maxW,
+        repsTxt: sets.map((s) => s.reps).join('/'),
+        feeling: ex.feeling || 'just',
+        raw: ex
+      });
+    });
+  });
+
+  const items = Array.from(byEx.values());
+  if (countEl) {
+    countEl.textContent = `${items.length} ${items.length === 1 ? 'máquina' : 'máquinas'}`;
+  }
+
+  if (!items.length) {
+    grid.innerHTML = `<div style="color:var(--text-muted);font-size:0.85rem;">Completa tu primera sesión en VivaGym y aquí verás la evolución automática de kilos, récords y próximas subidas de cada máquina Matrix.</div>`;
+    return;
+  }
+
+  const feelingLabel = (f) => (f === 'easy' ? '🟢 Fácil' : f === 'hard' ? '🔴 Duro' : '🟡 Justo');
+  grid.innerHTML = items.map((item) => {
+    const g = GUIDE_BY_ID[item.id] || {};
+    const first = item.entries[0];
+    const last = item.entries[item.entries.length - 1];
+    const bestW = Math.max(...item.entries.map((e) => e.weight), 0);
+    const delta = Number((last.weight - first.weight).toFixed(1));
+    const isWeighted = bestW > 0 || ((planItemById[item.id]?.defaultWeight || 0) > 0);
+    const planDef = planItemById[item.id] || { id: item.id, sets: 3, repRange: '12', defaultWeight: bestW, isGreenZone: g.zone === 'verde' };
+    const coach = buildWeightCoach(last.raw, planDef);
+
+    const trail = item.entries.slice(-5).map((e) => (isWeighted ? `${e.weight}` : e.repsTxt)).join(' → ');
+    const deltaTag = isWeighted
+      ? (delta > 0
+        ? `<span class="tag tag-accent tabular">+${delta} kg</span>`
+        : (item.entries.length === 1
+          ? `<span class="tag tabular">Base · 1.ª sem</span>`
+          : `<span class="tag tabular">Récord ${bestW} kg</span>`))
+      : `<span class="tag tag-green-zone">${item.entries.length} ses.</span>`;
+
+    let nextLine = '';
+    if (isWeighted) {
+      if (coach.status === 'up') nextLine = `⬆️ Próxima sesión sube sola a ${coach.suggestedWeight} kg`;
+      else if (coach.status === 'down') nextLine = `⬇️ Próxima sesión ajusta a ${coach.suggestedWeight} kg`;
+      else nextLine = `🎯 Próxima sesión: mantener ${coach.suggestedWeight} kg`;
+    } else {
+      nextLine = `🎯 Última: ${last.repsTxt} (${feelingLabel(last.feeling)})`;
+    }
+
+    return `
+      <div class="weight-prog-item">
+        <div class="weight-prog-top">
+          <div>
+            <strong style="font-size:0.9rem;">${g.matrixName || item.name || item.id}</strong>
+            <div style="font-size:0.74rem;color:var(--text-muted);">${last.date} · ${feelingLabel(last.feeling)}</div>
+          </div>
+          ${deltaTag}
+        </div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+          <span class="weight-prog-val tabular">${isWeighted ? `${last.weight} kg` : 'Peso corporal'}</span>
+          <span style="font-size:0.76rem;color:var(--text-muted);" class="tabular">${last.repsTxt} reps${isWeighted && bestW > last.weight ? ` · Máx ${bestW} kg` : ''}</span>
+        </div>
+        <div class="weight-prog-trail tabular">${item.entries.length > 1 ? `Evolución: ${trail}${isWeighted ? ' kg' : ''}` : `Primera marca registrada (${item.entries.length} sesión)`}</div>
+        <div class="weight-prog-next">${nextLine}</div>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderProgreso() {
@@ -889,7 +1074,7 @@ function renderProgreso() {
     {
       label: 'Agua / Proteína',
       val: `${latest.waterPct ? `${latest.waterPct}%` : '--'} / ${estProteinPct ? `${estProteinPct}%` : '--'}`,
-      meta: 'Meta agua: 3,2 L/día'
+      meta: 'Meta agua: 3,3 L/día'
     }
   ];
   document.getElementById('zepp-summary-grid').innerHTML = zeppCards.map((c) => `
@@ -901,6 +1086,7 @@ function renderProgreso() {
   `).join('');
 
   renderCharts();
+  renderWeightProgressCard();
 
   // Vitrina de Medallas
   const unlockedSet = new Set(state.gamification.badges || []);
@@ -1340,7 +1526,12 @@ function setupEvents() {
     if (!activeSession) return;
     if (e.target.id === 'btn-toggle-elliptical') {
       activeSession.ellipticalDone = !activeSession.ellipticalDone;
-      if (activeSession.ellipticalDone) vibratePhone(25);
+      if (activeSession.ellipticalDone) {
+        if (!activeSession.timerRunning && getSessionElapsedSec(activeSession) === 0) {
+          startSessionTimer();
+        }
+        vibratePhone(25);
+      }
       saveActiveSession();
       renderWorkoutBlocks();
       if (activeSession.ellipticalDone) {
@@ -1389,7 +1580,7 @@ function setupEvents() {
       activeSession.exercises[Number(ei)].feeling = feeling;
       saveActiveSession();
       renderWorkoutBlocks();
-      if (feeling === 'easy') showToast('Apuntado 🟢 Fácil: la próxima vez BermeFit te propondrá subir peso.');
+      if (feeling === 'easy') showToast('Apuntado 🟢 Fácil: la próxima vez subirá solo de peso.');
       else if (feeling === 'hard') showToast('Apuntado 🔴 Duro: la próxima vez ajustaremos un poco más cómodo.');
       return;
     }
@@ -1399,6 +1590,9 @@ function setupEvents() {
       const ex = activeSession.exercises[ei];
       ex.sets[si].done = !ex.sets[si].done;
       if (ex.sets[si].done) {
+        if (!activeSession.timerRunning) {
+          startSessionTimer(getSessionElapsedSec(activeSession) === 0 ? '⏱️ Cronómetro iniciado con tu primera serie.' : null);
+        }
         vibratePhone(25);
         startRestTimer(ex.restSec || 75);
       }
@@ -1428,6 +1622,24 @@ function setupEvents() {
       renderWorkoutBlocks();
       showToast(`Alternativa elegida: ${next}`);
     }
+  });
+
+  // Botón explícito de inicio / pausa / reset del cronómetro total de entrenamiento
+  document.getElementById('session-start-btn')?.addEventListener('click', () => {
+    if (!activeSession) return;
+    if (activeSession.timerRunning) {
+      pauseSessionTimer();
+      showToast('⏸️ Cronómetro en pausa.');
+    } else {
+      const isResume = getSessionElapsedSec(activeSession) > 0;
+      startSessionTimer(isResume ? '▶️ Entrenamiento reanudado.' : '▶️ ¡Entrenamiento iniciado! ¡A por ello!');
+      vibratePhone(25);
+    }
+  });
+  document.getElementById('session-reset-timer-btn')?.addEventListener('click', () => {
+    if (!activeSession) return;
+    resetSessionTimer();
+    showToast('↺ Cronómetro reiniciado a 00:00.');
   });
 
   // Temporizador descanso (barra superior + pastilla flotante inferior)
@@ -1461,10 +1673,13 @@ function setupEvents() {
     let xpEarned = computeSessionXpPreview();
     if (hadProgressUp) xpEarned += 30;
 
-    const elapsedMin = Math.round((Date.now() - activeSession.startedAt) / 60000);
+    const elapsedMin = Math.round(getSessionElapsedSec(activeSession) / 60);
+    const minFallback = isCardioBonus
+      ? (activeSession.ellipticalMin || 40)
+      : (activeSession.ellipticalDone ? (activeSession.ellipticalMin || 30) : Math.max(10, doneSets * 2));
     const durationMin = isCardioBonus
-      ? Math.max(activeSession.ellipticalMin || 40, elapsedMin)
-      : Math.max(15, elapsedMin);
+      ? Math.max(minFallback, elapsedMin)
+      : (elapsedMin >= 1 ? elapsedMin : minFallback);
 
     const workoutEntry = {
       id: `vg-${Date.now()}`,
@@ -1511,6 +1726,8 @@ function setupEvents() {
 
     const lvlAfter = getLevelInfo(state.gamification.xp);
     activeSession = null;
+    clearInterval(sessionInterval);
+    sessionInterval = null;
     clearInterval(restInterval);
     restInterval = null;
     updateRestDisplay();

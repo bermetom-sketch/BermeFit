@@ -492,9 +492,54 @@ button, input, select { font-family: inherit; font-size: inherit; }
   gap: 10px;
 }
 
-.session-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.session-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .session-stat-label { font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); display: block; }
 .session-stat-val { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+.session-stat-val.running { color: var(--accent); }
+.session-timer-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.weight-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 10px;
+}
+.weight-prog-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 13px;
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.weight-prog-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.weight-prog-val {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+.weight-prog-trail {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.weight-prog-next {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+}
 
 .rest-timer-box {
   display: flex;

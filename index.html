@@ -231,9 +231,13 @@
             <span class="session-stat-label">XP sesión</span>
             <span class="session-stat-val tabular" style="color:var(--amber);" id="session-xp-preview">+0 XP</span>
           </div>
-          <div>
-            <span class="session-stat-label">Tiempo</span>
-            <span class="session-stat-val tabular" id="session-elapsed">00:00</span>
+          <div class="session-timer-group">
+            <div>
+              <span class="session-stat-label">Tiempo total</span>
+              <span class="session-stat-val tabular" id="session-elapsed">00:00</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="session-start-btn">▶ Iniciar entreno</button>
+            <button type="button" class="btn btn-subtle btn-sm" id="session-reset-timer-btn" title="Poner cronómetro a 00:00" style="display:none;">↺</button>
           </div>
         </div>
 
@@ -245,7 +249,7 @@
           <button class="btn btn-subtle btn-sm" id="rest-reset-btn">Reset</button>
         </div>
 
-        <button class="btn btn-primary" id="finish-workout-btn">Terminar y cobrar XP</button>
+        <button class="btn btn-secondary" id="finish-workout-btn">Terminar y cobrar XP</button>
         <div class="session-progress-bar" aria-label="Progreso de series de la sesión">
           <div class="session-progress-fill" id="session-progress-fill" style="width:0%"></div>
         </div>
@@ -265,7 +269,7 @@
       </div>
 
       <div class="filter-pills" id="guide-filters">
-        <button class="filter-pill active" data-zone="all">Todas (17)</button>
+        <button class="filter-pill active" data-zone="all">Todas (18)</button>
         <button class="filter-pill" data-zone="amarilla">Placa Amarilla · Torso</button>
         <button class="filter-pill" data-zone="azul">Placa Azul · Piernas</button>
         <button class="filter-pill" data-zone="verde">Zona Verde · Suelo verde</button>
@@ -325,6 +329,18 @@
             <div class="chart-wrap"><canvas id="activity-chart" data-height="235"></canvas></div>
           </article>
         </div>
+
+        <!-- Evolución de pesos en Máquinas Matrix -->
+        <article class="card section-gap">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🏋️ Evolución de pesos (Máquinas Matrix y Zona Verde)</h3>
+              <p class="card-desc">Histórico automático de cada máquina: peso actual, récord y qué toca en tu próxima sesión</p>
+            </div>
+            <span class="tag tag-accent tabular" id="weight-progress-count">0 máquinas</span>
+          </div>
+          <div class="weight-progress-grid" id="weight-progress-grid"></div>
+        </article>
 
         <!-- Vitrina de Medallas -->
         <article class="card section-gap">
