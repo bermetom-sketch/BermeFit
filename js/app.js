@@ -69,9 +69,9 @@ function loadState() {
         if (profile.heightCm === 189) profile.heightCm = 186;
         if (profile.restingHr === 63) profile.restingHr = 59;
       }
-      return {
+      const loaded = {
         profile,
-        profileMigrationVersion: 2,
+        profileMigrationVersion: 3,
         measurements: Array.isArray(parsed.measurements) && parsed.measurements.length
           ? parsed.measurements
           : createTomasStarterMeasurements(),
@@ -94,13 +94,31 @@ function loadState() {
         theme: parsed.theme || 'light',
         tipIndex: parsed.tipIndex || 0
       };
+      if (prevMig < 3) {
+        let addedEllipXp = 0;
+        const targetDates = new Set(['2026-12-16', '2026-12-18']);
+        loaded.workoutHistory.forEach((w) => {
+          if (w && targetDates.has(w.date) && !w.didElliptical) {
+            w.didElliptical = true;
+            w.ellipticalMin = w.ellipticalMin || 30;
+            w.xpEarned = (Number(w.xpEarned) || 0) + 60;
+            addedEllipXp += 60;
+          }
+        });
+        if (addedEllipXp > 0) {
+          loaded.gamification.xp += addedEllipXp;
+          evaluateBadges(loaded);
+          loaded._justCreditedEllipXp = addedEllipXp;
+        }
+      }
+      return loaded;
     }
   } catch {
     // ignore corrupt state
   }
   return {
     profile: { ...DEFAULT_PROFILE },
-    profileMigrationVersion: 2,
+    profileMigrationVersion: 3,
     measurements: createTomasStarterMeasurements(),
     workoutHistory: [],
     watchWorkouts: [],
@@ -122,6 +140,8 @@ function loadState() {
 }
 
 let state = loadState();
+const creditedEllipXpOnBoot = state._justCreditedEllipXp || 0;
+delete state._justCreditedEllipXp;
 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* quota ignored */ }
 let currentView = 'hoy';
 let currentProgressSubtab = 'evolucion';
@@ -1664,6 +1684,11 @@ function setupEvents() {
       showToast('Marca al menos una serie o tu elíptica antes de guardar la sesión.');
       return;
     }
+    if (!isCardioBonus && doneSets > 0 && !activeSession.ellipticalDone) {
+      if (window.confirm('¿Has hecho también tu elíptica hoy?\n\nPulsa Aceptar para añadirla (+60 XP) o Cancelar para guardar solo las máquinas.')) {
+        activeSession.ellipticalDone = true;
+      }
+    }
 
     const didGreenZone = activeSession.exercises.some((ex) => ex.isGreenZone && ex.sets.some((s) => s.done));
     const hadProgressUp = activeSession.exercises.some((ex) =>
@@ -2090,3 +2115,6 @@ applyTheme(state.theme);
 updateHeaderXp();
 setupEvents();
 renderHoy();
+if (creditedEllipXpOnBoot > 0) {
+  showToast(`🎧 ¡Elíptica del miércoles 16 y viernes 18 añadida! +${creditedEllipXpOnBoot} XP sumados.`);
+}
