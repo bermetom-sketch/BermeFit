@@ -71,7 +71,7 @@ function loadState() {
       }
       const loaded = {
         profile,
-        profileMigrationVersion: 3,
+        profileMigrationVersion: 4,
         measurements: Array.isArray(parsed.measurements) && parsed.measurements.length
           ? parsed.measurements
           : createTomasStarterMeasurements(),
@@ -111,6 +111,20 @@ function loadState() {
           loaded._justCreditedEllipXp = addedEllipXp;
         }
       }
+      if (prevMig < 4) {
+        if (loaded.profile.age === 44) loaded.profile.age = 45;
+        loaded.workoutHistory.forEach((w) => {
+          if (w && w.date === '2026-12-16' && Array.isArray(w.exercises)) {
+            const tri = w.exercises.find((ex) => ex.id === 'triceps_press');
+            if (tri && Array.isArray(tri.sets) && tri.sets.length === 1) {
+              tri.sets.push({ ...tri.sets[0], done: true });
+              w.completedSets = (Number(w.completedSets) || 0) + 1;
+              w.xpEarned = (Number(w.xpEarned) || 0) + 10;
+              loaded.gamification.xp += 10;
+            }
+          }
+        });
+      }
       return loaded;
     }
   } catch {
@@ -118,7 +132,7 @@ function loadState() {
   }
   return {
     profile: { ...DEFAULT_PROFILE },
-    profileMigrationVersion: 3,
+    profileMigrationVersion: 4,
     measurements: createTomasStarterMeasurements(),
     workoutHistory: [],
     watchWorkouts: [],
@@ -1171,9 +1185,11 @@ function renderFoodPresetButtonsHtml() {
   return PROTEIN_PRESETS.map((p, idx) => {
     const key = p.id || `p${idx}`;
     const shortText = p.label.split('(')[0].trim();
-    const badge = p.grams > 0
-      ? `+${p.grams}g`
-      : (p.waterLiters ? `+${Math.round(p.waterLiters * 1000)} ml` : '+1');
+    let badge;
+    if (p.grams > 0 && p.fruitCount > 0) badge = `+${p.grams}g · 🍊`;
+    else if (p.grams > 0) badge = `+${p.grams}g`;
+    else if (p.waterLiters) badge = `+${Math.round(p.waterLiters * 1000)} ml`;
+    else badge = '+1';
     return `<button type="button" class="btn btn-subtle btn-sm" data-food-preset="${key}">${shortText} · <strong>${badge}</strong></button>`;
   }).join('');
 }
@@ -1875,7 +1891,7 @@ function setupEvents() {
 
   // Perfil nutrición
   document.getElementById('profile-form').addEventListener('input', () => {
-    state.profile.age = Number(document.getElementById('p-age').value) || 44;
+    state.profile.age = Number(document.getElementById('p-age').value) || 45;
     state.profile.heightCm = Number(document.getElementById('p-height').value) || 186;
     state.profile.estimatedBodyFatPct = Number(document.getElementById('p-fat').value) || 39.2;
     state.profile.deficitKcal = Number(document.getElementById('p-deficit').value) || 500;

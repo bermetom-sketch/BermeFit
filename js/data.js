@@ -5,7 +5,7 @@ export const DEFAULT_PROFILE = {
   name: 'Tomás Berná',
   gymName: "VivaGym L'Eliana",
   sex: 'male',
-  age: 44,
+  age: 45,
   heightCm: 186,
   startWeightKg: 134.1,
   targetWeightKg: 112.0,
@@ -461,35 +461,35 @@ export const WORKOUT_SPLITS = {
 };
 
 export const PROTEIN_PRESETS = [
-  { id: 'post_gym', label: '🥚 2 huevos + yogur prot. (07:30)', grams: 28 },
-  { id: 'colevisa', label: '🍽️ Menú Colevisa (12:30)', grams: 44 },
-  { id: 'cortafuegos', label: '🥚 1 huevo + yogur prot. (18:00)', grams: 21 },
-  { id: 'cena_rapida', label: '🐟 Cena (pescado azul / pollo)', grams: 42 },
-  { id: 'fruta_agua', label: '🍊 Fruta + agua (manzana / naranja)', grams: 0, waterLiters: 0.25, fruitCount: 1 },
-  { id: 'yogur_solo', label: '🥛 1 yogur natural prot.', grams: 14 },
-  { id: 'variacion_tarde', label: '🥜 25 g nueces / almendras nat.', grams: 6 }
+  { id: 'post_gym', label: '🥛 07:30 · 2 yogures +Prot. + 4 tortitas + fruta', grams: 31, fruitCount: 1 },
+  { id: 'colevisa', label: '🍽️ 12:30 · Menú Colevisa', grams: 44 },
+  { id: 'merienda', label: '🥚 17:00 · 3 huevos cocidos + 4 tortitas + fruta', grams: 29, fruitCount: 1 },
+  { id: 'cena_rapida', label: '🐟 21:00 · Cena (pescado azul / pollo)', grams: 40 },
+  { id: 'nueces', label: '🥜 25 g nueces / almendras nat.', grams: 6 },
+  { id: 'fruta_agua', label: '🍊 Fruta extra + agua', grams: 0, waterLiters: 0.25, fruitCount: 1 },
+  { id: 'yogur_solo', label: '🥛 1 yogur +Prot. extra', grams: 12 }
 ];
 
 export const COACHING_TIPS = [
   {
     title: 'Entrenar a las 06:00 AM tiene un mérito brutal — ¡corta el ayuno a las 07:30!',
-    body: 'Ir solo con el café de las 05:30 está genial, pero esperar hasta las 12:30 sin comer deja al músculo 5,5 h vacío. Tus 2 huevos duros + 1 yogur natural de proteínas + 1 naranja/manzana al salir son oro puro.'
+    body: 'Ir solo con el café de las 05:30 está genial, y al salir tus 2 yogures +Proteínas 0% + 1 bolsita de 4 tortitas de legumbres + 1 fruta (~31 g prot. y solo 304 kcal) recuperan el músculo de maravilla.'
   },
   {
     title: 'Fórmula 3 + 2 entre semana (y el sueño manda siempre)',
     body: 'Lunes, miércoles y viernes: fuerza (A, B, C) + elíptica. Martes y jueves opcionales: Día Bonus de solo elíptica + podcast (cero pesas). Si una mañana duermes poco, prioriza descansar sin culpa.'
   },
   {
-    title: 'El truco «cortafuegos» de las 18:00 en bolsita térmica',
-    body: 'De Colevisa (12:30) a la cena pasan 8 horas. Llevar 1 huevo duro + 1 yogur natural de proteínas + 1 fruta en una bolsita térmica con placa de frío corta el hambre voraz de las 21:00 sin manchar nada.'
+    title: 'El truco «cortafuegos» de las 17:00 sin nevera',
+    body: 'De Colevisa (12:30) a la cena pasan 8 horas. Tus 3 huevos cocidos (sin nevera) + 1 bolsita de 4 tortitas + 1 fruta (~29 g prot. y 390 kcal) cortan el hambre nocturna sin manchar nada.'
   },
   {
     title: 'Grasas cardioprotectoras + respiración fluida en cada serie',
-    body: 'Suma 1 puñado diario (25–30 g) de nueces o almendras al natural, AOVE en crudo y pescado azul 2–3 cenas/semana. En las máquinas Matrix, suelta el aire al empujar o tirar sin hacer apneas.'
+    body: 'Suma 1 puñado diario (25 g) de nueces o almendras al natural, AOVE en crudo y pescado azul 2–3 cenas/semana. En las máquinas Matrix, suelta el aire al empujar o tirar sin hacer apneas.'
   },
   {
-    title: 'Regla del fin de semana: 2 comidas libres, 4 cuidadas',
-    body: 'Disfruta 2 comidas sociales o caprichos el finde sin culpa, pero mantén las otras 4 sencillas (proteína + verdura), prioriza tus 3 L de agua y cambia cervezas/refrescos por agua con gas, 0,0 o Zero.'
+    title: 'Jueves con amigos + cenas familiares sin culpa',
+    body: 'Cuenta los jueves con amigos como 1 de tus 2 comidas libres y cambia 1–2 pintas por 0,0 tostada. En casa, come el mismo menú familiar ajustando la ración de hidratos y prioriza tu botella fija de 1 L de agua.'
   },
   {
     title: 'Sube 1–2 puntos la resistencia en la elíptica de las 06:30',
@@ -538,7 +538,7 @@ export function createTomasStarterMeasurements() {
 export function calculateRecompMetrics(profile, latestWeightKg = null, latestFatPct = null) {
   const weight = latestWeightKg || profile.startWeightKg || 130.4;
   const height = profile.heightCm || 186;
-  const age = profile.age || 44;
+  const age = profile.age || 45;
   const sex = profile.sex || 'male';
   const fatPct = latestFatPct ?? profile.estimatedBodyFatPct ?? 38.1;
 
